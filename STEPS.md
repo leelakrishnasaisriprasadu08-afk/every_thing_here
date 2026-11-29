@@ -88,4 +88,11 @@
   - Built `backend/app/containers/` (`templates.py`, `redactor.py`, `schemas.py`, `service.py`, `router.py`) and registered `/containers/*` in `backend/app/main.py`.
   - Added Phase 3 datasets in `tesing_data/` (`containers.json`, `requirements_tasks.json`).
   - Added `backend/tests/test_phase3_containers.py` and ran `.\.venv\Scripts\pytest.exe -v tests/` → **10/10 passed** (Phases 1, 2, and 3).
-  - Updated `README.md` & `STEPS.md`, and pushed to `origin/main`.
+  - Updated `README.md` & `STEPS.md`, and pushed to `origin/main` (`9f02244`).
+
+### Step 10: Code & Syntax Explanation (`EXPLANATION.md`)
+- **Discussed:**
+  - User requested a dedicated explanation document covering every step's code, Python/FastAPI/Crypto syntax, and *why* each design choice was made over alternatives.
+- **Executed:**
+  - Created `EXPLANATION.md` in repo root covering Phases 0–3 (`BaseSettings`, SQLite WAL/FK pragmas, middleware, sliding-window `deque` rate limiter, `Argon2id` + `bytearray` RAM zeroing, TOTP replay guard, refresh family revocation, `AES-256-GCM` + `AAD`, pre-flight `subn` redactor, dynamic container modes, and default-deny tool firewall).
+  - Updated `STEPS.md` and pushed to `origin/main`.
