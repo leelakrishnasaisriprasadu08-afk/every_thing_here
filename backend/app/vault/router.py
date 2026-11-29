@@ -80,6 +80,16 @@ def list_keys(
     return service.list_masked_keys(db, user)
 
 
+@router.get("/cost-graph", response_model=schemas.CostGraphResponse)
+def cost_graph(
+    auth: tuple[User, UserSession] = Depends(get_current_user_and_session),
+    db: Session = Depends(get_db),
+):
+    user, _ = auth
+    rate_limiter.check("read", user.id)
+    return service.get_cost_graph(db, user)
+
+
 @router.post("/keys/{key_id}/rotate", response_model=schemas.APIKeyMaskedResponse)
 def rotate_key(
     key_id: str,

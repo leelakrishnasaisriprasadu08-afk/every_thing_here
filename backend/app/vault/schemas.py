@@ -20,11 +20,20 @@ class APIKeyMaskedResponse(BaseModel):
     id: str
     provider: str
     label: str
-    key_masked: str
+    key_masked: str  # Always "BACKEND_ONLY_HIDDEN" — keys are never visible
     monthly_cap_usd: float
     spent_usd: float
     is_active: bool
     allowed_container_ids: list[str]
+
+
+class CostGraphResponse(BaseModel):
+    total_spent_usd: float
+    total_cap_usd: float
+    utilization_pct: float
+    by_provider: list[dict]
+    by_container: list[dict]
+    series_by_day: list[dict]
 
 
 class RotateAPIKeyRequest(BaseModel):

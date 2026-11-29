@@ -1,0 +1,15 @@
+{
+  "work_title": "Launch Product Docs + Code Review",
+  "goal_text": "Research product positioning and generate clean release summary without losing progress if an API limit hits.",
+  "step_1": {
+    "step_name": "Step 1: Draft Summary",
+    "prompt": "Draft a concise 2-line product summary for HybridMind.",
+    "estimated_cost_usd": 0.008
+  },
+  "step_2_hits_limit": {
+    "step_name": "Step 2: Deep Analysis",
+    "prompt": "Expand the summary with security guarantees.",
+    "estimated_cost_usd": 0.008
+  },
+  "backup_passphrase": "MySuperSafeBackupPassphrase!2026"
+}

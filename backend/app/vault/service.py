@@ -16,7 +16,7 @@ from app.core.security import (
     verify_password,
     zero_bytearray,
 )
-from app.db.models import APIKey, KeyContainerScope, User
+from app.db.models import APIKey, CostLedger, KeyContainerScope, User
 from app.models_hub.adapters import execute_cloud_model_call
 
 
@@ -24,10 +24,9 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _mask_key(raw_key: str) -> str:
-    if len(raw_key) <= 8:
-        return "****"
-    return f"{raw_key[:4]}...{raw_key[-4:]}"
+def _mask_key(_raw_key: str) -> str:
+    """Keys are strictly backend-only and never visible to clients."""
+    return "BACKEND_ONLY_HIDDEN"
 
 
 def _build_aad(user_id: str, key_id: str, provider: str) -> bytes:
@@ -331,6 +330,16 @@ def jit_proxy_infer(
 
     record.spent_usd = round(record.spent_usd + estimated_cost_usd, 6)
     record.last_used_at = _utcnow()
+    db.add(
+        CostLedger(
+            user_id=user.id,
+            api_key_id=record.id,
+            container_id=container_id,
+            provider=record.provider,
+            cost_usd=estimated_cost_usd,
+            tokens_used=result.tokens_used,
+        )
+    )
     db.commit()
 
     write_audit_log(
@@ -346,4 +355,41 @@ def jit_proxy_infer(
         "output_text": output_text,
         "spent_usd": record.spent_usd,
         "remaining_cap_usd": round(record.monthly_cap_usd - record.spent_usd, 6),
+    }
+
+
+def get_cost_graph(db: Session, user: User) -> dict:
+    """Aggregate CostLedger and APIKey caps into graph-ready series."""
+    keys = db.query(APIKey).filter(APIKey.user_id == user.id, APIKey.is_active.is_(True)).all()
+    ledger = db.query(CostLedger).filter(CostLedger.user_id == user.id).order_by(CostLedger.created_at.asc()).all()
+
+    total_cap = round(sum(k.monthly_cap_usd for k in keys), 6)
+    total_spent = round(sum(row.cost_usd for row in ledger), 6)
+    utilization = round((total_spent / total_cap * 100.0), 2) if total_cap > 0 else 0.0
+
+    by_provider_map: dict[str, dict] = {}
+    by_container_map: dict[str, dict] = {}
+    by_day_map: dict[str, dict] = {}
+
+    for row in ledger:
+        p = by_provider_map.setdefault(row.provider, {"provider": row.provider, "spent_usd": 0.0, "tokens_used": 0})
+        p["spent_usd"] = round(p["spent_usd"] + row.cost_usd, 6)
+        p["tokens_used"] += row.tokens_used
+
+        c = by_container_map.setdefault(row.container_id, {"container_id": row.container_id, "spent_usd": 0.0, "calls": 0})
+        c["spent_usd"] = round(c["spent_usd"] + row.cost_usd, 6)
+        c["calls"] += 1
+
+        day_key = row.created_at.strftime("%Y-%m-%d")
+        d = by_day_map.setdefault(day_key, {"date": day_key, "spent_usd": 0.0, "tokens_used": 0})
+        d["spent_usd"] = round(d["spent_usd"] + row.cost_usd, 6)
+        d["tokens_used"] += row.tokens_used
+
+    return {
+        "total_spent_usd": total_spent,
+        "total_cap_usd": total_cap,
+        "utilization_pct": utilization,
+        "by_provider": list(by_provider_map.values()),
+        "by_container": list(by_container_map.values()),
+        "series_by_day": list(by_day_map.values()),
     }

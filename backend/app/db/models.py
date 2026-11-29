@@ -242,3 +242,36 @@ class VerifierReport(Base):
     quarantined_content: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
+
+class CostLedger(Base):
+    """Time-series API cost ledger for building the Vault Cost Graph."""
+    __tablename__ = "cost_ledger"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    api_key_id: Mapped[str] = mapped_column(String(36), ForeignKey("api_keys.id", ondelete="CASCADE"), nullable=False)
+    container_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    tokens_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class OrchestratedWork(Base):
+    """Phase 6: Multi-model work job (max 12 models) with checkpointed progress & failover."""
+    __tablename__ = "orchestrated_works"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    goal_text: Mapped[str] = mapped_column(Text, nullable=False)
+    assigned_container_ids_json: Mapped[str] = mapped_column(Text, nullable=False)  # max 12
+    steps_json: Mapped[str] = mapped_column(Text, nullable=False)
+    completed_steps_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    checkpoint_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    failover_log_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    final_output: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="PENDING", nullable=False)  # PENDING | RUNNING | COMPLETED | FAILED
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
