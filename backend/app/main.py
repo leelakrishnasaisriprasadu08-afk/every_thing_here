@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.rate_limit import rate_limiter
 from app.db.database import init_db
 from app.vault.router import router as vault_router
+from app.verifier.router import router as verifier_router
 
 
 @asynccontextmanager
@@ -79,3 +80,4 @@ def honeypot_trap(request: Request):
 app.include_router(auth_router)
 app.include_router(vault_router)
 app.include_router(containers_router)
+app.include_router(verifier_router)

@@ -16,6 +16,7 @@ from app.containers.schemas import (
 from app.containers.templates import STARTER_TEMPLATES, select_container_mode
 from app.db.models import ContainerInstruction, ModelContainer, User
 from app.vault.service import jit_proxy_infer
+from app.verifier.service import verify_and_record_output
 
 
 def _utcnow() -> datetime:
@@ -281,7 +282,7 @@ def approve_and_submit_instruction(
 
     # Execute inside sandboxed container boundary
     if container.is_local and not container.api_key_id:
-        inst.output_text = (
+        raw_output = (
             f"[Local Sandbox {container.id} | mode={inst.recommended_mode}] "
             f"Executed approved instruction ({len(inst.sanitized_instruction)} chars)."
         )
@@ -302,9 +303,29 @@ def approve_and_submit_instruction(
             estimated_cost_usd=inst.estimated_cost_usd,
             ip_address=ip_address,
         )
-        inst.output_text = proxy_res["output_text"]
+        raw_output = proxy_res["output_text"]
 
-    inst.status = "COMPLETED"
+    # Phase 4 Security Gate: verify all container outputs before releasing
+    report = verify_and_record_output(
+        db=db,
+        user=user,
+        ip_address=ip_address,
+        text=raw_output,
+        container_id=container.id,
+        instruction_id=inst.id,
+    )
+    if report.verdict == "PASS":
+        inst.output_text = raw_output
+        inst.status = "COMPLETED"
+    elif report.verdict == "FLAG_FOR_REVIEW":
+        inst.output_text = None
+        inst.status = "QUARANTINED_REVIEW"
+        inst.error_message = f"Flagged by Verifier (report_id={report.id}, score={report.score})."
+    else:
+        inst.output_text = None
+        inst.status = "BLOCKED_BY_VERIFIER"
+        inst.error_message = f"Blocked by Verifier (report_id={report.id}, score={report.score})."
+
     inst.completed_at = _utcnow()
     db.commit()
     db.refresh(inst)

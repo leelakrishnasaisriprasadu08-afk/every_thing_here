@@ -223,3 +223,22 @@ class ContainerInstruction(Base):
 
     container: Mapped["ModelContainer"] = relationship(back_populates="instructions")
 
+
+class VerifierReport(Base):
+    """Phase 4: Security scan report for every container output or generated file."""
+    __tablename__ = "verifier_reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    container_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    instruction_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
+    content_type: Mapped[str] = mapped_column(String(16), nullable=False)  # code | sql | file | text
+    score: Mapped[int] = mapped_column(Integer, nullable=False)
+    verdict: Mapped[str] = mapped_column(String(24), nullable=False)  # PASS | FLAG_FOR_REVIEW | BLOCK
+    findings_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    signature_hmac: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    user_override_released: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    quarantined_content: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+

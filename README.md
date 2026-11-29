@@ -28,17 +28,20 @@ every_thing_here/
 │   │   ├── db/                  # Local SQLite engine & Data-First ORM models
 │   │   ├── auth/                # Phase 1: Multi-step auth, MFA, device & IP pinning
 │   │   ├── vault/               # Phase 2: Encrypted API Key Vault & JIT Proxy
-│   │   └── containers/          # Phase 3: Boxed containers, redactor, study-approval plane
+│   │   ├── containers/          # Phase 3: Boxed containers, redactor, study-approval plane
+│   │   └── verifier/            # Phase 4: Malicious file & output Verifier (AST, magic-bytes)
 │   └── tests/
 │       ├── test_phase1_phase2.py
-│       └── test_phase3_containers.py
+│       ├── test_phase3_containers.py
+│       └── test_phase4_verifier.py
 └── tesing_data/                 # Structured test datasets for automated & manual runs
     ├── users.json
     ├── api_keys.json
     ├── attack_payloads.json
     ├── container_prompts.json
     ├── containers.json
-    └── requirements_tasks.json
+    ├── requirements_tasks.json
+    └── verifier_samples.json
 ```
 
 ---
@@ -73,8 +76,8 @@ Interactive API docs are available locally at `http://127.0.0.1:8000/docs`.
 - [x] **Phase 1:** Data Layer & Multi-Step Auth (Argon2id, TOTP MFA, Device Pinning, Refresh Rotation)
 - [x] **Phase 2:** Encrypted API Key Vault & JIT Proxy (RAM-only MVK, AES-256-GCM + AAD, Breach Containment)
 - [x] **Phase 3:** Boxed Model Containers & User Control Plane (Dynamic Modes, Redactor, Study & Approve)
-- [ ] **Phase 4:** Malicious File & Output Verifier *(Next)*
-- [ ] **Phase 5:** Local (Ollama) & Cloud Model Integration
+- [x] **Phase 4:** Malicious File & Output Verifier (Magic-Bytes, Python AST, Quarantine & HMAC Sign)
+- [ ] **Phase 5:** Local (Ollama) & Cloud Model Integration *(Next)*
 - [ ] **Phase 6:** Orchestrator Brain (Intent Parser + Dependency DAG)
 - [ ] **Phase 7:** Work Groups & Controlled Message Bus
 - [ ] **Phase 8:** Merge Brain & Output Packaging
