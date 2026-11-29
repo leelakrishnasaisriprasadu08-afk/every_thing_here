@@ -399,7 +399,6 @@ function playSectionOne() {
   const lift = (el, px, dur, delay) => anim(el, [{ opacity: 0, transform: `translateY(${px * D}px)` }, { opacity: 1, transform: 'translateY(0)' }], { duration: dur, delay, easing: LIFT });
 
   anim(document.querySelector('.topbar .logo-link'), [{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 600, delay: 0, easing: LIFT });
-  document.querySelectorAll('.nav-links li').forEach((li, i) => lift(li, 10, 500, 100 + i * 50));
   lift(burgerBtn, 10, 500, 160);
   lift(topAuthBtn, 10, 500, 260);
 

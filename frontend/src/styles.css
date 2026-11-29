@@ -146,8 +146,8 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 .topbar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   width: 100%;
 }
