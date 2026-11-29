@@ -2,409 +2,448 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HybridMind — Zero-Trust AI Control Plane</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0c0c" />
+  <meta name="description" content="HybridMind — Think clearly. Decide confidently. Local-first zero-trust AI orchestration across Ollama and cloud models inside boxed containers." />
+  <meta name="author" content="Leela Krishna Sai Sri Prasadu Kanchibhotla" />
+  <meta property="og:title" content="HybridMind — Think clearly. Decide confidently" />
+  <meta property="og:description" content="An AI workspace that structures your reasoning across local and cloud models with blind API vaults, boxed containers, and verified outputs." />
+  <meta property="og:type" content="website" />
+  <title>Think clearly. Decide confidently — HybridMind</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=Lexend:wght@300&display=swap"
-    rel="stylesheet"
-  />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduced) {
+        document.documentElement.classList.add('entrance', 'entrance-s2');
+        setTimeout(function () {
+          document.documentElement.classList.remove('entrance');
+        }, 3500);
+      }
+    })();
+  </script>
 </head>
-<body class="intro-pending">
-  <div class="bg-layer" aria-hidden="true">
-    <div class="bg-top-spill"></div>
-    <div class="bg-radial-glow"></div>
-    <div class="bg-bars">
-      <div class="bar-group">
-        <div class="light-bar bar-1"></div>
-        <div class="light-bar bar-2"></div>
-        <div class="light-bar bar-3"></div>
-        <div class="light-bar bar-4"></div>
-        <div class="light-bar bar-5"></div>
+<body>
+  <div class="app-layout">
+    <!-- Collapsible Multi-Page Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Workspace Pages">
+      <div class="sidebar-top">
+        <a href="#home" class="sidebar-brand" data-page="home">
+          <svg class="logo-svg" viewBox="0 0 52 52" aria-hidden="true">
+            <g class="rays" stroke="#f4f4f4" stroke-width="1.4" stroke-linecap="round"></g>
+            <circle cx="26" cy="26" r="7.4" fill="#fbfbfb"></circle>
+          </svg>
+          <span>HybridMind</span>
+        </a>
+        <button type="button" class="sidebar-toggle" id="sidebarCloseBtn" aria-label="Close sidebar">&times;</button>
       </div>
-      <div class="bar-group">
-        <div class="light-bar bar-5"></div>
-        <div class="light-bar bar-4"></div>
-        <div class="light-bar bar-3"></div>
-        <div class="light-bar bar-2"></div>
-        <div class="light-bar bar-1"></div>
-      </div>
-    </div>
-  </div>
 
-  <div class="page-wrap">
-    <header class="nav-header">
-      <a href="#top" class="nav-brand anim-nav-brand" aria-label="HybridMind Home">
-        <svg class="brand-mark" viewBox="0 0 51 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M4 0H14L11 10H29L32 0H42L36 26H26L28.5 16H10.5L8 26H0L4 0Z" fill="#FFFFFF" />
-        </svg>
-        <span class="brand-text">HYBRIDMIND</span>
-      </a>
-
-      <nav class="nav-pill anim-nav-links" aria-label="Primary">
-        <a href="#console" aria-current="page">Control Plane</a>
-        <a href="#vault-panel">Blind Vault &amp; Cost</a>
-        <a href="#containers-panel">Containers</a>
-        <a href="#compared-panel">Compared Path</a>
-        <a href="#faq-section">Architecture FAQ</a>
+      <nav class="sidebar-nav">
+        <button type="button" class="side-link active" data-page="home">
+          <span>Home &amp; Live Reasoning</span>
+        </button>
+        <button type="button" class="side-link" data-page="login">
+          <span>Login &amp; Multi-Step MFA</span>
+        </button>
+        <button type="button" class="side-link" data-page="vault">
+          <span>Blind Vault &amp; Cost Graph</span>
+        </button>
+        <button type="button" class="side-link" data-page="containers">
+          <span>Boxed Containers</span>
+        </button>
+        <button type="button" class="side-link" data-page="compared">
+          <span>Compared Path &amp; Failover</span>
+        </button>
+        <button type="button" class="side-link" data-page="verifier">
+          <span>Verifier &amp; Online Backup</span>
+        </button>
       </nav>
 
-      <div class="nav-actions anim-nav-actions">
-        <span class="status-pill" id="backendStatus">Checking API...</span>
-        <button type="button" class="btn-login" id="openAuthBtn">Auth / MFA</button>
-        <button type="button" class="btn-trade" id="openVaultBtn">Unlock Vault</button>
-      </div>
-
-      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-expanded="false" aria-controls="mobileDrawer">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-        <span>Menu</span>
-      </button>
-    </header>
-
-    <div class="drawer-backdrop" id="drawerBackdrop"></div>
-    <aside class="mobile-drawer" id="mobileDrawer" aria-label="Mobile Navigation">
-      <a href="#console">Control Plane</a>
-      <a href="#vault-panel">Blind Vault &amp; Cost</a>
-      <a href="#containers-panel">Containers</a>
-      <a href="#compared-panel">Compared Path</a>
-      <a href="#faq-section">Architecture FAQ</a>
-      <div class="drawer-actions">
-        <button type="button" class="btn-login" id="mobileAuthBtn">Auth / MFA</button>
-        <button type="button" class="btn-trade" id="mobileVaultBtn">Unlock Vault</button>
+      <div class="sidebar-footer">
+        <div class="api-badge" id="apiHealthBadge">API: Checking...</div>
+        <div class="dev-mini">Local-First · 127.0.0.1</div>
       </div>
     </aside>
 
-    <main id="console">
-      <section class="hero">
-        <div class="hero-tag anim-tag">ZERO-TRUST AI</div>
-        <h1 class="hero-title anim-headline">HybridMind Control Plane</h1>
-        <p class="hero-lede anim-lede">
-          Orchestrate local Ollama and cloud AI models inside boxed, user-approved containers —<br />
-          with blind backend-only API keys, live cost graphing, and expected-vs-actual verification.
-        </p>
-        <a href="#compared-panel" class="btn-community anim-cta" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">
-          Launch Compared Work
-        </a>
+    <!-- Main Content Shell -->
+    <div class="main-stage">
+      <!-- Topbar (shared across pages) -->
+      <header class="topbar page">
+        <div class="topbar-left">
+          <button type="button" class="side-open-btn" id="sidebarOpenBtn" aria-label="Open sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <a href="#home" class="logo-link" aria-label="Home" data-page="home" data-enter>
+            <svg class="logo-svg" viewBox="0 0 52 52" aria-hidden="true">
+              <g class="rays" stroke="#f4f4f4" stroke-width="1.4" stroke-linecap="round"></g>
+              <circle cx="26" cy="26" r="7.4" fill="#fbfbfb"></circle>
+            </svg>
+          </a>
+        </div>
+
+        <ul class="nav-links">
+          <li data-enter><a href="#features" data-page="home">Features</a></li>
+          <li data-enter><a href="#vault" data-page="vault">Blind Vault</a></li>
+          <li data-enter><a href="#containers" data-page="containers">Containers</a></li>
+          <li data-enter><a href="#compared" data-page="compared">Compared Path</a></li>
+        </ul>
+
+        <div class="topbar-right">
+          <button type="button" class="start-btn" id="topAuthBtn" data-enter>Login</button>
+          <button type="button" class="burger" id="burgerBtn" aria-label="Menu" aria-expanded="false" data-enter>
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Nav Overlay (<= 1024px) -->
+      <div class="nav-overlay" id="navOverlay" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
+        <ul class="overlay-links">
+          <li><a href="#home" data-page="home">Home</a></li>
+          <li><a href="#vault" data-page="vault">Blind Vault</a></li>
+          <li><a href="#containers" data-page="containers">Containers</a></li>
+          <li><a href="#compared" data-page="compared">Compared Path</a></li>
+          <li><a href="#verifier" data-page="verifier">Verifier &amp; Backup</a></li>
+        </ul>
+        <div class="overlay-footer">
+          <div class="overlay-bar"></div>
+          <button type="button" class="overlay-cta" id="overlayAuthBtn">Login</button>
+        </div>
+      </div>
+
+      <!-- PAGE 1: HOME (SECTION 1 HERO + SECTION 2 LIVE REASONING) -->
+      <div class="view-page active" id="page-home">
+        <section class="section-one" id="home">
+          <div class="hero-inner">
+            <h1>
+              <span class="hl-mask"><span class="hl-line">Think clearly.</span></span>
+              <span class="hl-mask"><span class="hl-line">Decide confidently</span></span>
+            </h1>
+            <p class="subtitle" data-enter>
+              An AI workspace that structures your reasoning,<br />not just your answers.
+            </p>
+
+            <div class="composer-shell" data-enter>
+              <div class="composer">
+                <div class="composer-glow" aria-hidden="true"></div>
+                <textarea
+                  id="heroPromptInput"
+                  class="composer-input"
+                  placeholder="Break down a decision, problem, or idea…"
+                  rows="3"
+                ></textarea>
+                <div class="composer-controls">
+                  <button type="button" class="chip-round" aria-label="Add attachment" data-enter id="heroAttachBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                  <button type="button" class="chip-pill" data-enter id="heroDeepThinkBtn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2Z" />
+                    </svg>
+                    <span>DeepThink</span>
+                  </button>
+                  <div class="spacer"></div>
+                  <button type="button" class="mic-btn" aria-label="Voice input" data-enter id="heroMicBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <rect x="9" y="3" width="6" height="11" rx="3" />
+                      <path d="M5 10a7 7 0 0 0 14 0M12 17v4" />
+                    </svg>
+                  </button>
+                  <button type="button" class="send-btn" aria-label="Send to Compared Path" data-enter id="heroSendBtn">
+                    <span class="send-inner">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="#fafafa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 19V5M5 12l7-7 7 7" />
+                      </svg>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="trust-row">
+              <div class="trust-item" data-enter>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8"/></svg>
+                <span>Local Ollama</span>
+              </div>
+              <div class="trust-item" data-enter>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>
+                <span>Blind Vault<sup>®</sup></span>
+              </div>
+              <div class="trust-item" data-enter>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="12,3 22,20 2,20"/></svg>
+                <span>Boxed Containers</span>
+              </div>
+              <div class="trust-item" data-enter>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 4v6c0 5-3.5 9.5-8 10-4.5-.5-8-5-8-10V6l8-4z"/></svg>
+                <span>AST Verifier</span>
+              </div>
+            </div>
+
+            <footer class="dev-credit" data-enter>
+              Developed by <strong>Leela Krishna Sai Sri Prasadu Kanchibhotla</strong> · Student, Vignan's Lara Institute of Technology and Science, Guntur
+            </footer>
+          </div>
+        </section>
+
+        <!-- SECTION 2 — FEATURES / LIVE REASONING -->
+        <section class="section-two" id="features">
+          <div class="wrap">
+            <h2>
+              <span class="hl-mask"><span class="hl-line">Built for human thinking.</span></span>
+              <span class="hl-mask"><span class="hl-line">Powered by structured intelligence.</span></span>
+            </h2>
+            <p class="subhead" data-enter>
+              Ask complex questions. Explore multiple perspectives.<br />Get structured, reliable answers — instantly.
+            </p>
+
+            <div class="panel" data-enter>
+              <div class="live-row" data-enter>
+                <span class="live-dot" aria-hidden="true"></span>
+                <span class="live-label">Live reasoning</span>
+              </div>
+
+              <div class="chat-card">
+                <div class="msg msg-user" data-enter>
+                  <div class="bubble">Should we route sensitive code locally and creative copy to cloud?</div>
+                  <div class="avatar avatar-user" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f2f2f2" stroke-width="1.8">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M5 20a7 7 0 0 1 14 0" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="msg msg-ai" data-enter>
+                  <div class="avatar avatar-ai" aria-hidden="true"></div>
+                  <div class="bubble">
+                    <p>Let's evaluate this across four dimensions:</p>
+                    <p class="dim-list">
+                      • Privacy scope (full_private stays on local Ollama)<br />
+                      • Pre-flight PII &amp; API key redaction<br />
+                      • Boxed container budget &amp; tool firewall<br />
+                      • Compared Path expected-vs-actual verification
+                    </p>
+                    <p>Would you like to define your Expected Output Contract now?</p>
+                  </div>
+                </div>
+
+                <div class="msg msg-user" data-enter>
+                  <div class="bubble">Yes — keep API keys hidden in backend and transfer progress if limits hit.</div>
+                  <div class="avatar avatar-user" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f2f2f2" stroke-width="1.8">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M5 20a7 7 0 0 1 14 0" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="msg msg-ai" data-enter>
+                  <div class="avatar avatar-ai" aria-hidden="true"></div>
+                  <div class="bubble">
+                    Blind Vault armed (<code>BACKEND_ONLY_HIDDEN</code>). Failover Orchestrator ready across up to 12 assigned containers with checkpoint preservation.
+                  </div>
+                </div>
+
+                <div class="msg msg-user" data-enter>
+                  <div class="bubble">Open the Control Plane sidebar to manage containers, cost graph, and verifier scans.</div>
+                  <div class="avatar avatar-user" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f2f2f2" stroke-width="1.8">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M5 20a7 7 0 0 1 14 0" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="chat-inputbar" data-enter>
+                  <input type="text" id="s2PromptInput" placeholder="What should we build today?" />
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#111" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3" />
+                    <path d="M5 10a7 7 0 0 0 14 0M12 17v4" stroke="#111" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                  </svg>
+                  <button type="button" class="chat-send" id="s2SendBtn" aria-label="Open Compared Path">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 19V5M5 12l7-7 7 7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- PAGE 2: LOGIN & MULTI-STEP MFA -->
+      <section class="view-page workspace-page" id="page-login">
+        <div class="ws-container">
+          <h2>Multi-Step Authentication &amp; Vault Unlock</h2>
+          <p class="ws-sub">Argon2id passphrase + 6-digit TOTP MFA + Device Pinning + RAM-only Master Vault Key.</p>
+          <div class="ws-grid">
+            <div class="ws-card">
+              <h3>Step 1 + Step 2: Login with MFA</h3>
+              <form id="loginForm" class="ws-form">
+                <input id="loginEmail" type="email" class="ws-input" placeholder="dev@hybridmind.dev" required />
+                <input id="loginPass" type="password" class="ws-input" placeholder="Passphrase (12+ chars)" required />
+                <input id="loginTotp" type="text" pattern="\d{6}" class="ws-input" placeholder="6-digit TOTP Code" required />
+                <button type="submit" class="ws-btn-primary">Authenticate Session</button>
+              </form>
+            </div>
+            <div class="ws-card">
+              <h3>Unlock Blind Vault in RAM</h3>
+              <p class="ws-note">Derives MVK in RAM only. A stolen JWT alone cannot decrypt any API key.</p>
+              <form id="unlockVaultForm" class="ws-form">
+                <input id="unlockPass" type="password" class="ws-input" placeholder="Confirm Passphrase" required />
+                <button type="submit" class="ws-btn-outline">Unlock Vault</button>
+              </form>
+              <button type="button" class="ws-btn-ghost" id="logoutBtn" style="margin-top:8px;">Logout &amp; Wipe RAM Vault</button>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section class="faq-column" aria-label="Search and Core Subsystems">
-        <div class="search-wrap anim-search">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
-          </svg>
-          <input
-            type="search"
-            id="faqSearch"
-            class="search-input"
-            placeholder="Search HybridMind security, containers, verifier, or failover..."
-            aria-label="Search HybridMind documentation and modules"
-          />
-        </div>
-
-        <div class="categories-grid">
-          <button type="button" class="category-card anim-cat" data-target="#vault-panel">
-            <div class="category-disc">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="4" y="11" width="16" height="9" rx="2" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-              </svg>
+      <!-- PAGE 3: BLIND VAULT & COST GRAPH -->
+      <section class="view-page workspace-page" id="page-vault">
+        <div class="ws-container">
+          <div class="ws-head-row">
+            <div>
+              <h2>Blind API Key Vault &amp; Cost Graph</h2>
+              <p class="ws-sub">API keys are never visible (<code>BACKEND_ONLY_HIDDEN</code>) and deletable only.</p>
             </div>
-            <div class="category-meta">
-              <span class="category-title">Auth &amp; Blind API Vault</span>
-              <span class="category-count">Argon2id + TOTP + Cost Graph</span>
-            </div>
-          </button>
-
-          <button type="button" class="category-card anim-cat" data-target="#containers-panel">
-            <div class="category-disc">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-              </svg>
-            </div>
-            <div class="category-meta">
-              <span class="category-title">Boxed Model Containers</span>
-              <span class="category-count">Dynamic Modes + Study &amp; Approve</span>
-            </div>
-          </button>
-
-          <button type="button" class="category-card anim-cat" data-target="#compared-panel">
-            <div class="category-disc">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <circle cx="12" cy="12" r="5" />
-                <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-              </svg>
-            </div>
-            <div class="category-meta">
-              <span class="category-title">Compared Path &amp; Failover</span>
-              <span class="category-count">Max 12 Models + Expected Check</span>
-            </div>
-          </button>
-
-          <button type="button" class="category-card anim-cat" data-target="#verifier-panel">
-            <div class="category-disc">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <path d="M9 12l2 2 4-4" />
-              </svg>
-            </div>
-            <div class="category-meta">
-              <span class="category-title">Malicious Verifier &amp; Backup</span>
-              <span class="category-count">Magic-Bytes + Python AST + Sync</span>
-            </div>
-          </button>
-        </div>
-
-        <!-- LIVE CONTROL PLANE WORKSPACE -->
-        <div class="console-grid">
-          <article class="console-card" id="vault-panel">
-            <div class="console-card-head">
-              <div>
-                <h3>Blind API Key Vault &amp; Cost Graph</h3>
-                <p class="console-sub">Keys are backend-only (<code>BACKEND_ONLY_HIDDEN</code>) and deletable only.</p>
-              </div>
-              <button type="button" class="btn-mini" id="refreshVaultBtn">Refresh</button>
-            </div>
-
-            <div class="cost-summary" id="costSummary">
-              <div class="cost-stat"><span>Spent</span><strong id="statSpent">$0.000</strong></div>
-              <div class="cost-stat"><span>Monthly Cap</span><strong id="statCap">$0.00</strong></div>
-              <div class="cost-stat"><span>Utilization</span><strong id="statUtil">0%</strong></div>
-            </div>
-            <div class="cost-graph-bars" id="costGraphBars">
-              <p class="muted-note">Authenticate &amp; unlock Vault to view live API spend graph.</p>
-            </div>
-
-            <form id="addKeyForm" class="console-form">
-              <div class="form-row">
-                <select id="keyProvider" class="c-input">
+            <button type="button" class="ws-btn-outline" id="refreshVaultBtn">Refresh Graph</button>
+          </div>
+          <div class="ws-stats">
+            <div class="ws-stat"><span>Total Spent</span><strong id="statSpent">$0.0000</strong></div>
+            <div class="ws-stat"><span>Monthly Cap</span><strong id="statCap">$0.00</strong></div>
+            <div class="ws-stat"><span>Utilization</span><strong id="statUtil">0%</strong></div>
+          </div>
+          <div class="ws-card" id="costGraphBars" style="margin-bottom:18px;">
+            <p class="ws-note">Login &amp; unlock Vault to view live API spend graph.</p>
+          </div>
+          <div class="ws-grid">
+            <div class="ws-card">
+              <h3>Add Blind API Key</h3>
+              <form id="addKeyForm" class="ws-form">
+                <select id="keyProvider" class="ws-input">
                   <option value="mock">Mock (Offline Test)</option>
                   <option value="openai">OpenAI</option>
                   <option value="gemini">Gemini</option>
                   <option value="anthropic">Anthropic</option>
                 </select>
-                <input id="keyLabel" type="text" class="c-input" placeholder="Key label (e.g. Writer Key)" required />
-              </div>
-              <div class="form-row">
-                <input id="keyRaw" type="password" class="c-input" placeholder="API Key (stored encrypted, never shown)" required />
-                <input id="keyCap" type="number" step="0.01" min="0.01" value="5.00" class="c-input" placeholder="Cap USD" required />
-              </div>
-              <div class="form-row">
-                <input id="keyTotp" type="text" pattern="\d{6}" class="c-input" placeholder="Fresh 6-digit TOTP" required />
-                <button type="submit" class="btn-trade btn-inline">Add Blind Key</button>
-              </div>
-            </form>
-            <div id="vaultKeysList" class="list-stack"></div>
-          </article>
-
-          <article class="console-card" id="containers-panel">
-            <div class="console-card-head">
-              <div>
-                <h3>Boxed Containers &amp; Study-Approve Gate</h3>
-                <p class="console-sub">Dynamic modes adapt to data quantity, quality &amp; value. Study before execution.</p>
-              </div>
-              <button type="button" class="btn-mini" id="loadTemplatesBtn">Load Templates</button>
+                <input id="keyLabel" type="text" class="ws-input" placeholder="Label (e.g. Writer Key)" required />
+                <input id="keyRaw" type="password" class="ws-input" placeholder="Raw API Key (never shown again)" required />
+                <input id="keyCap" type="number" step="0.01" min="0.01" value="5.00" class="ws-input" required />
+                <input id="keyTotp" type="text" pattern="\d{6}" class="ws-input" placeholder="Fresh 6-digit TOTP" required />
+                <button type="submit" class="ws-btn-primary">Encrypt &amp; Store Key</button>
+              </form>
             </div>
+            <div class="ws-card">
+              <h3>Stored Keys (Delete-Only)</h3>
+              <div id="vaultKeysList" class="ws-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-            <form id="createContainerForm" class="console-form">
-              <div class="form-row">
-                <input id="ctrId" type="text" class="c-input" placeholder="Container ID (e.g. ctr-local-01)" required />
-                <select id="ctrProvider" class="c-input">
+      <!-- PAGE 4: BOXED CONTAINERS -->
+      <section class="view-page workspace-page" id="page-containers">
+        <div class="ws-container">
+          <h2>Boxed Model Containers &amp; Study-Approve Gate</h2>
+          <p class="ws-sub">Dynamic modes adapt to data quantity, quality &amp; value. Study requirements before execution.</p>
+          <div class="ws-grid">
+            <div class="ws-card">
+              <h3>Create Boxed Container</h3>
+              <form id="createContainerForm" class="ws-form">
+                <input id="ctrId" type="text" class="ws-input" placeholder="Container ID (e.g. ctr-local-01)" required />
+                <select id="ctrProvider" class="ws-input">
                   <option value="ollama">Ollama (Local Private)</option>
                   <option value="mock">Mock (Cloud Test)</option>
                   <option value="openai">OpenAI</option>
                   <option value="gemini">Gemini</option>
                 </select>
-              </div>
-              <div class="form-row">
-                <input id="ctrModel" type="text" class="c-input" value="llama3.2" placeholder="Model name" required />
-                <select id="ctrPrivacy" class="c-input">
+                <input id="ctrModel" type="text" class="ws-input" value="llama3.2" required />
+                <select id="ctrPrivacy" class="ws-input">
                   <option value="full_private">full_private (Local Only)</option>
                   <option value="public_only">public_only (Redacted)</option>
                 </select>
-              </div>
-              <button type="submit" class="btn-login btn-inline-full">Create Boxed Container</button>
-            </form>
-
-            <form id="submitInstructionForm" class="console-form">
-              <input id="instCtrId" type="text" class="c-input" placeholder="Target Container ID" required />
-              <textarea id="instReqs" class="c-input c-textarea" placeholder="Requirements text to study..." required></textarea>
-              <textarea id="instPrompt" class="c-input c-textarea" placeholder="Instruction (secrets auto-redacted)..." required></textarea>
-              <div class="form-row">
-                <select id="instQuality" class="c-input">
-                  <option value="high">Quality: High</option>
-                  <option value="medium" selected>Quality: Medium</option>
-                  <option value="low">Quality: Low</option>
-                </select>
-                <select id="instValue" class="c-input">
-                  <option value="critical">Value: Critical</option>
-                  <option value="high">Value: High</option>
-                  <option value="medium" selected>Value: Medium</option>
-                  <option value="low">Value: Low</option>
-                </select>
-              </div>
-              <button type="submit" class="btn-trade btn-inline-full">Queue for Study &amp; Review</button>
-            </form>
-            <div id="studyCardBox" class="study-box"></div>
-          </article>
-
-          <article class="console-card" id="compared-panel">
-            <div class="console-card-head">
-              <div>
-                <h3>Compared Path &amp; 12-Model Failover</h3>
-                <p class="console-sub">Define &amp; confirm Expected Output before models run, then verify drift.</p>
-              </div>
+                <button type="submit" class="ws-btn-primary">Create Container</button>
+              </form>
             </div>
-            <form id="planWorkForm" class="console-form">
-              <input id="workTitle" type="text" class="c-input" placeholder="Work Title (e.g. Launch Summary)" required />
-              <input id="workContainers" type="text" class="c-input" placeholder="Assigned Container IDs (comma-sep, max 12)" required />
-              <textarea id="workExpected" class="c-input c-textarea" placeholder="Expected Output Summary (what we think we will get)..." required></textarea>
-              <input id="workKeywords" type="text" class="c-input" placeholder="Required Keywords (comma-sep, e.g. Local, Completed)" />
-              <textarea id="workPrompt" class="c-input c-textarea" placeholder="Step 1 Prompt..." required></textarea>
-              <button type="submit" class="btn-trade btn-inline-full">Step 1: Define Expected Output</button>
-            </form>
-            <div id="comparedBox" class="study-box"></div>
-          </article>
-
-          <article class="console-card" id="verifier-panel">
-            <div class="console-card-head">
-              <div>
-                <h3>Malicious Verifier &amp; Online Backup</h3>
-                <p class="console-sub">Magic-byte polyglot check, Python AST scan, and AES-256-GCM backup export.</p>
-              </div>
-            </div>
-            <form id="verifierScanForm" class="console-form">
-              <textarea id="scanText" class="c-input c-textarea" placeholder="Paste code, SQL, or model output to scan..." required></textarea>
-              <button type="submit" class="btn-login btn-inline-full">Run 5-Stage Verifier Scan</button>
-            </form>
-            <div id="verifierBox" class="study-box"></div>
-
-            <form id="backupExportForm" class="console-form" style="margin-top: 12px;">
-              <div class="form-row">
-                <input id="backupPass" type="password" minlength="12" class="c-input" placeholder="Backup passphrase (12+ chars)" required />
-                <button type="submit" class="btn-trade btn-inline">Export Encrypted</button>
-              </div>
-            </form>
-            <div id="backupBox" class="study-box"></div>
-          </article>
-        </div>
-
-        <div class="accordion" id="faq-section">
-          <div class="acc-item" data-open="true">
-            <button type="button" class="acc-trigger" aria-expanded="true">
-              <span>How does HybridMind keep my API keys invisible and un-stealable?</span>
-              <span class="acc-chevron-ring" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </span>
-            </button>
-            <div class="acc-panel">
-              <div class="acc-panel-inner">
-                <div class="acc-answer">
-                  Keys are encrypted with AES-256-GCM + AAD using an Argon2id Master Vault Key kept strictly in RAM. The client only ever sees <code>BACKEND_ONLY_HIDDEN</code>, containers never receive raw keys, and keys are zeroed in RAM immediately after each JIT Proxy call.
+            <div class="ws-card">
+              <h3>Queue Instruction for Study</h3>
+              <form id="submitInstructionForm" class="ws-form">
+                <input id="instCtrId" type="text" class="ws-input" placeholder="Target Container ID" required />
+                <textarea id="instReqs" class="ws-input ws-textarea" placeholder="Requirements text to study..." required></textarea>
+                <textarea id="instPrompt" class="ws-input ws-textarea" placeholder="Instruction (secrets auto-redacted)..." required></textarea>
+                <div class="ws-row">
+                  <select id="instQuality" class="ws-input">
+                    <option value="high">Quality: High</option>
+                    <option value="medium" selected>Quality: Medium</option>
+                    <option value="low">Quality: Low</option>
+                  </select>
+                  <select id="instValue" class="ws-input">
+                    <option value="critical">Value: Critical</option>
+                    <option value="high">Value: High</option>
+                    <option value="medium" selected>Value: Medium</option>
+                    <option value="low">Value: Low</option>
+                  </select>
                 </div>
-              </div>
+                <button type="submit" class="ws-btn-outline">Queue for Study</button>
+              </form>
+              <div id="studyCardBox" class="ws-result"></div>
             </div>
           </div>
-
-          <div class="acc-item" data-open="false">
-            <button type="button" class="acc-trigger" aria-expanded="false">
-              <span>What happens when an API hits its budget or rate limit mid-work?</span>
-              <span class="acc-chevron-ring" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </span>
-            </button>
-            <div class="acc-panel">
-              <div class="acc-panel-inner">
-                <div class="acc-answer">
-                  The Phase 6 Orchestrator checkpoints completed steps and automatically transfers the work with preserved progress to the next relevant fallback container in your assigned pool (up to 12 models max per work), including offline Ollama fallback.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item" data-open="false">
-            <button type="button" class="acc-trigger" aria-expanded="false">
-              <span>How do local models run in parallel without crashing limited RAM?</span>
-              <span class="acc-chevron-ring" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </span>
-            </button>
-            <div class="acc-panel">
-              <div class="acc-panel-inner">
-                <div class="acc-answer">
-                  Cloud containers run concurrently via asyncio, while local Ollama containers are gated by the RAM-Aware Resource Guard semaphore with model-affinity batching and <code>keep_alive: 0</code> auto-unloading. Public tasks can overflow to cloud under low RAM; private tasks never leave your machine.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item" data-open="false">
-            <button type="button" class="acc-trigger" aria-expanded="false">
-              <span>How does the Verifier catch malicious files and dangerous code?</span>
-              <span class="acc-chevron-ring" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </span>
-            </button>
-            <div class="acc-panel">
-              <div class="acc-panel-inner">
-                <div class="acc-answer">
-                  Every output passes a 5-stage Verifier: magic-byte polyglot detection (<code>MZ</code>, <code>ELF</code>, <code>%PDF-</code>), path-traversal &amp; double-extension blocking, SVG XSS scanning, Python <code>ast.parse</code> inspection without execution, and static threat/secret rules.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-item" data-open="false">
-            <button type="button" class="acc-trigger" aria-expanded="false">
-              <span>What is the Compared Path?</span>
-              <span class="acc-chevron-ring" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </span>
-            </button>
-            <div class="acc-panel">
-              <div class="acc-panel-inner">
-                <div class="acc-answer">
-                  Before assigning work to models, you define and confirm an Expected Output Contract (summary, format, required keywords). After execution, HybridMind compares what you expected against what the models produced and reports <code>MATCHED</code>, <code>PARTIAL_MATCH</code>, or <code>DRIFT_DETECTED</code>.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="no-results" id="noResults">No questions match your search.</div>
         </div>
       </section>
-    </main>
-  </div>
 
-  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <div class="modal-head">
-        <h2 id="modalTitle">HybridMind Auth</h2>
-        <button type="button" class="modal-close" id="modalClose" aria-label="Close modal">&times;</button>
-      </div>
-      <p id="modalBody" class="modal-body"></p>
-      <form id="modalForm" class="modal-form">
-        <input id="authEmail" type="email" required placeholder="dev@hybridmind.dev" class="modal-input" />
-        <input id="authPassword" type="password" required placeholder="Passphrase (12+ chars)" class="modal-input" />
-        <input id="authTotp" type="text" placeholder="6-digit TOTP (for MFA Login)" class="modal-input" />
-        <div class="form-row">
-          <button type="submit" class="btn-trade modal-submit" id="modalSubmitBtn">Submit</button>
+      <!-- PAGE 5: COMPARED PATH & FAILOVER -->
+      <section class="view-page workspace-page" id="page-compared">
+        <div class="ws-container">
+          <h2>Compared Path &amp; 12-Model Failover</h2>
+          <p class="ws-sub">Define &amp; confirm Expected Output before models run, then compare what we thought vs. what we got.</p>
+          <div class="ws-card">
+            <form id="planWorkForm" class="ws-form">
+              <input id="workTitle" type="text" class="ws-input" placeholder="Work Title (e.g. Launch Summary)" required />
+              <input id="workContainers" type="text" class="ws-input" placeholder="Assigned Container IDs (comma-sep, max 12)" required />
+              <textarea id="workExpected" class="ws-input ws-textarea" placeholder="Expected Output Summary..." required></textarea>
+              <input id="workKeywords" type="text" class="ws-input" placeholder="Required Keywords (comma-sep, e.g. Local, Completed)" />
+              <textarea id="workPrompt" class="ws-input ws-textarea" placeholder="Step 1 Prompt..." required></textarea>
+              <button type="submit" class="ws-btn-primary">Step 1: Define Expected Output</button>
+            </form>
+            <div id="comparedBox" class="ws-result"></div>
+          </div>
         </div>
-      </form>
+      </section>
+
+      <!-- PAGE 6: VERIFIER & ENCRYPTED BACKUP -->
+      <section class="view-page workspace-page" id="page-verifier">
+        <div class="ws-container">
+          <h2>Malicious Verifier &amp; Encrypted Online Backup</h2>
+          <p class="ws-sub">Magic-byte polyglot check, Python AST scan, and AES-256-GCM backup export.</p>
+          <div class="ws-grid">
+            <div class="ws-card">
+              <h3>5-Stage Output Verifier</h3>
+              <form id="verifierScanForm" class="ws-form">
+                <textarea id="scanText" class="ws-input ws-textarea" placeholder="Paste code, SQL, or text to scan..." required></textarea>
+                <button type="submit" class="ws-btn-primary">Run Verifier Scan</button>
+              </form>
+              <div id="verifierBox" class="ws-result"></div>
+            </div>
+            <div class="ws-card">
+              <h3>Encrypted Online Backup Export</h3>
+              <form id="backupExportForm" class="ws-form">
+                <input id="backupPass" type="password" minlength="12" class="ws-input" placeholder="Backup passphrase (12+ chars)" required />
+                <button type="submit" class="ws-btn-outline">Export Encrypted Bundle</button>
+              </form>
+              <div id="backupBox" class="ws-result"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 

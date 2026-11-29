@@ -2,8 +2,27 @@ import './styles.css';
 
 const DEVICE_FP = 'hybridmind-web-workstation-01';
 let accessToken = sessionStorage.getItem('hm_access_token') || '';
-let modalMode = 'auth';
+let loggedEmail = sessionStorage.getItem('hm_user_email') || '';
 
+// 1. Generate 24 radial rays for every logo SVG at runtime
+document.querySelectorAll('.logo-svg .rays').forEach((g) => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const cx = 26;
+  const cy = 26;
+  const rIn = 10.4;
+  const rOut = 22.6;
+  for (let i = 0; i < 24; i += 1) {
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 24;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', (cx + rIn * Math.cos(angle)).toFixed(2));
+    line.setAttribute('y1', (cy + rIn * Math.sin(angle)).toFixed(2));
+    line.setAttribute('x2', (cx + rOut * Math.cos(angle)).toFixed(2));
+    line.setAttribute('y2', (cy + rOut * Math.sin(angle)).toFixed(2));
+    g.appendChild(line);
+  }
+});
+
+// 2. Toast & API helper
 const toastEl = document.getElementById('toast');
 let toastTimer;
 function showToast(msg) {
@@ -26,132 +45,154 @@ async function apiFetch(path, options = {}) {
   return data;
 }
 
-const statusPill = document.getElementById('backendStatus');
+// 3. Top-right Auth Button State + Sidebar Page Switching
+const topAuthBtn = document.getElementById('topAuthBtn');
+const overlayAuthBtn = document.getElementById('overlayAuthBtn');
+const sidebar = document.getElementById('sidebar');
+
+function updateAuthButton() {
+  const label = accessToken && loggedEmail ? loggedEmail.split('@')[0] : 'Login';
+  topAuthBtn.textContent = label;
+  overlayAuthBtn.textContent = label;
+}
+updateAuthButton();
+
+function switchPage(pageId) {
+  document.querySelectorAll('.view-page').forEach((p) => p.classList.remove('active'));
+  const target = document.getElementById(`page-${pageId}`);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.side-link').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.page === pageId);
+  });
+  sidebar.classList.remove('open');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.querySelectorAll('[data-page]').forEach((el) => {
+  el.addEventListener('click', (e) => {
+    if (el.tagName === 'A') e.preventDefault();
+    switchPage(el.dataset.page);
+    closeMobileMenu();
+  });
+});
+
+topAuthBtn.addEventListener('click', () => switchPage('login'));
+overlayAuthBtn.addEventListener('click', () => {
+  closeMobileMenu();
+  switchPage('login');
+});
+
+document.getElementById('sidebarOpenBtn').addEventListener('click', () => sidebar.classList.add('open'));
+document.getElementById('sidebarCloseBtn').addEventListener('click', () => sidebar.classList.remove('open'));
+
+// 4. Mobile Nav Overlay (<= 1024px)
+const burgerBtn = document.getElementById('burgerBtn');
+const navOverlay = document.getElementById('navOverlay');
+
+function closeMobileMenu() {
+  navOverlay.classList.remove('open');
+  burgerBtn.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('menu-open');
+}
+
+burgerBtn.addEventListener('click', () => {
+  const open = !navOverlay.classList.contains('open');
+  navOverlay.classList.toggle('open', open);
+  burgerBtn.setAttribute('aria-expanded', String(open));
+  document.body.classList.toggle('menu-open', open);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeMobileMenu();
+});
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 1024) closeMobileMenu();
+});
+
+// 5. Hero & Section 2 Composer -> jump into Compared Path
+document.getElementById('heroSendBtn').addEventListener('click', () => {
+  const txt = document.getElementById('heroPromptInput').value.trim();
+  if (txt) document.getElementById('workPrompt').value = txt;
+  switchPage('compared');
+});
+document.getElementById('s2SendBtn').addEventListener('click', () => {
+  const txt = document.getElementById('s2PromptInput').value.trim();
+  if (txt) document.getElementById('workPrompt').value = txt;
+  switchPage('compared');
+});
+
+// 6. Health Check
+const apiBadge = document.getElementById('apiHealthBadge');
 (async () => {
   try {
     const h = await apiFetch('/health');
-    statusPill.textContent = `Local API: ${h.status.toUpperCase()}`;
-    statusPill.classList.add('online');
+    apiBadge.textContent = `API: ${h.status.toUpperCase()}`;
+    apiBadge.classList.add('online');
   } catch {
-    statusPill.textContent = 'API Offline (start uvicorn)';
+    apiBadge.textContent = 'API: Offline';
   }
 })();
 
-const items = Array.from(document.querySelectorAll('.acc-item'));
-items.forEach((item) => {
-  const trigger = item.querySelector('.acc-trigger');
-  trigger.addEventListener('click', () => {
-    const isOpen = item.getAttribute('data-open') === 'true';
-    items.forEach((other) => {
-      other.setAttribute('data-open', 'false');
-      other.querySelector('.acc-trigger').setAttribute('aria-expanded', 'false');
+// 7. Login & Vault Unlock Page
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPass').value;
+  const totp = document.getElementById('loginTotp').value;
+  try {
+    const s1 = await apiFetch('/auth/login/step1', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, device_fingerprint: DEVICE_FP }),
     });
-    if (!isOpen) {
-      item.setAttribute('data-open', 'true');
-      trigger.setAttribute('aria-expanded', 'true');
+    const s2 = await apiFetch('/auth/login/step2-mfa', {
+      method: 'POST',
+      body: JSON.stringify({ pre_auth_token: s1.pre_auth_token, totp_code: totp, device_fingerprint: DEVICE_FP }),
+    });
+    if (s2.access_token) {
+      accessToken = s2.access_token;
+      loggedEmail = email;
+      sessionStorage.setItem('hm_access_token', accessToken);
+      sessionStorage.setItem('hm_user_email', loggedEmail);
+      updateAuthButton();
+      showToast('Authenticated! Now unlock Vault.');
+      refreshVaultAndGraph();
+    } else {
+      showToast(s2.message || 'Device approval required.');
     }
-  });
-});
-
-const searchInput = document.getElementById('faqSearch');
-const noResults = document.getElementById('noResults');
-searchInput.addEventListener('input', () => {
-  const q = searchInput.value.trim().toLowerCase();
-  let visibleCount = 0;
-  items.forEach((item) => {
-    const question = item.querySelector('.acc-trigger span').textContent.toLowerCase();
-    const answer = item.querySelector('.acc-answer').textContent.toLowerCase();
-    const match = !q || question.includes(q) || answer.includes(q);
-    item.style.display = match ? '' : 'none';
-    if (match) visibleCount += 1;
-  });
-  noResults.classList.toggle('visible', visibleCount === 0);
-});
-
-document.querySelectorAll('.category-card[data-target]').forEach((card) => {
-  card.addEventListener('click', () => {
-    const target = document.querySelector(card.dataset.target);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-});
-
-const menuBtn = document.getElementById('mobileMenuBtn');
-const drawer = document.getElementById('mobileDrawer');
-const backdrop = document.getElementById('drawerBackdrop');
-function setDrawer(open) {
-  drawer.classList.toggle('open', open);
-  backdrop.classList.toggle('open', open);
-  menuBtn.setAttribute('aria-expanded', String(open));
-}
-menuBtn.addEventListener('click', () => setDrawer(!drawer.classList.contains('open')));
-backdrop.addEventListener('click', () => setDrawer(false));
-
-const modalBackdrop = document.getElementById('modalBackdrop');
-const modalTitle = document.getElementById('modalTitle');
-const modalBody = document.getElementById('modalBody');
-const modalForm = document.getElementById('modalForm');
-const authEmail = document.getElementById('authEmail');
-const authPassword = document.getElementById('authPassword');
-const authTotp = document.getElementById('authTotp');
-
-function openModal(mode) {
-  setDrawer(false);
-  modalMode = mode;
-  if (mode === 'auth') {
-    modalTitle.textContent = 'Multi-Step Login (Step 1 + MFA)';
-    modalBody.textContent = 'Enter email, passphrase, and 6-digit TOTP to authenticate.';
-    authEmail.style.display = '';
-    authTotp.style.display = '';
-  } else {
-    modalTitle.textContent = 'Unlock Blind Vault in RAM';
-    modalBody.textContent = 'Derives Master Vault Key (MVK) in RAM only. Never stored on disk.';
-    authEmail.style.display = 'none';
-    authTotp.style.display = 'none';
+  } catch (err) {
+    showToast(err.message);
   }
-  modalBackdrop.classList.add('open');
-}
+});
 
-function closeModal() { modalBackdrop.classList.remove('open'); }
-
-document.getElementById('openAuthBtn').addEventListener('click', () => openModal('auth'));
-document.getElementById('mobileAuthBtn').addEventListener('click', () => openModal('auth'));
-document.getElementById('openVaultBtn').addEventListener('click', () => openModal('vault'));
-document.getElementById('mobileVaultBtn').addEventListener('click', () => openModal('vault'));
-document.getElementById('modalClose').addEventListener('click', closeModal);
-modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
-
-modalForm.addEventListener('submit', async (e) => {
+document.getElementById('unlockVaultForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
-    if (modalMode === 'auth') {
-      const s1 = await apiFetch('/auth/login/step1', {
-        method: 'POST',
-        body: JSON.stringify({ email: authEmail.value, password: authPassword.value, device_fingerprint: DEVICE_FP }),
-      });
-      const s2 = await apiFetch('/auth/login/step2-mfa', {
-        method: 'POST',
-        body: JSON.stringify({ pre_auth_token: s1.pre_auth_token, totp_code: authTotp.value, device_fingerprint: DEVICE_FP }),
-      });
-      if (s2.access_token) {
-        accessToken = s2.access_token;
-        sessionStorage.setItem('hm_access_token', accessToken);
-        showToast('Authenticated! Now unlock Vault.');
-        refreshVaultAndGraph();
-      } else {
-        showToast(s2.message || 'Device approval required.');
-      }
-    } else {
-      await apiFetch('/vault/unlock', { method: 'POST', body: JSON.stringify({ password: authPassword.value }) });
-      showToast('Vault unlocked in RAM.');
-      refreshVaultAndGraph();
-    }
-    closeModal();
-    modalForm.reset();
+    await apiFetch('/vault/unlock', {
+      method: 'POST',
+      body: JSON.stringify({ password: document.getElementById('unlockPass').value }),
+    });
+    e.target.reset();
+    showToast('Vault unlocked in RAM.');
+    refreshVaultAndGraph();
   } catch (err) {
-    showToast(`Error: ${err.message}`);
+    showToast(err.message);
   }
 });
 
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  try {
+    if (accessToken) await apiFetch('/auth/logout', { method: 'POST' });
+  } catch { /* ignore */ }
+  accessToken = '';
+  loggedEmail = '';
+  sessionStorage.removeItem('hm_access_token');
+  sessionStorage.removeItem('hm_user_email');
+  updateAuthButton();
+  showToast('Logged out & Vault wiped.');
+});
+
+// 8. Blind Vault & Cost Graph
 async function refreshVaultAndGraph() {
   if (!accessToken) return;
   try {
@@ -162,7 +203,7 @@ async function refreshVaultAndGraph() {
 
     const barsEl = document.getElementById('costGraphBars');
     if (graph.by_provider.length === 0) {
-      barsEl.innerHTML = '<p class="muted-note">No API spend recorded yet.</p>';
+      barsEl.innerHTML = '<p class="ws-note">No API spend recorded yet.</p>';
     } else {
       barsEl.innerHTML = graph.by_provider
         .map((p) => {
@@ -174,7 +215,7 @@ async function refreshVaultAndGraph() {
 
     const listEl = document.getElementById('vaultKeysList');
     listEl.innerHTML = keys
-      .map((k) => `<div class="key-row"><span><strong>${k.label}</strong> (${k.provider}) · <code>${k.key_masked}</code></span><button type="button" class="btn-mini" data-del-key="${k.id}">Delete</button></div>`)
+      .map((k) => `<div class="key-row"><span><strong>${k.label}</strong> (${k.provider}) · <code>${k.key_masked}</code></span><button type="button" class="ws-btn-outline" style="height:30px;padding:0 10px;" data-del-key="${k.id}">Delete</button></div>`)
       .join('');
 
     listEl.querySelectorAll('[data-del-key]').forEach((btn) => {
@@ -218,15 +259,7 @@ document.getElementById('addKeyForm').addEventListener('submit', async (e) => {
   }
 });
 
-document.getElementById('loadTemplatesBtn').addEventListener('click', async () => {
-  try {
-    const t = await apiFetch('/containers/templates');
-    showToast(`Templates: ${Object.keys(t).join(', ')}`);
-  } catch (err) {
-    showToast(err.message);
-  }
-});
-
+// 9. Containers & Study Gate
 document.getElementById('createContainerForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const provider = document.getElementById('ctrProvider').value;
@@ -263,14 +296,14 @@ document.getElementById('submitInstructionForm').addEventListener('submit', asyn
     });
     const box = document.getElementById('studyCardBox');
     box.classList.add('visible');
-    box.innerHTML = `<strong>Study Card · Mode: <code>${card.recommended_mode}</code></strong><div>Redactions: ${card.redactions_count} | Sanitized: ${card.sanitized_instruction}</div><button type="button" class="btn-trade btn-inline" id="approveInstBtn">Mark Studied &amp; Execute</button>`;
+    box.innerHTML = `<strong>Study Card · Mode: ${card.recommended_mode}</strong><div>Redactions: ${card.redactions_count} | ${card.sanitized_instruction}</div><button type="button" class="ws-btn-primary" id="approveInstBtn">Mark Studied &amp; Execute</button>`;
     document.getElementById('approveInstBtn').addEventListener('click', async () => {
       try {
         const execRes = await apiFetch(`/containers/instructions/${card.instruction_id}/approve`, {
           method: 'POST',
           body: JSON.stringify({ studied_confirmed: true, approved: true }),
         });
-        box.innerHTML += `<div><strong>Status:</strong> ${execRes.status}<br/>${execRes.output_text || execRes.error_message || ''}</div>`;
+        box.innerHTML += `<div><strong>${execRes.status}:</strong> ${execRes.output_text || execRes.error_message || ''}</div>`;
       } catch (err) {
         showToast(err.message);
       }
@@ -280,6 +313,7 @@ document.getElementById('submitInstructionForm').addEventListener('submit', asyn
   }
 });
 
+// 10. Compared Path
 document.getElementById('planWorkForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const cids = document.getElementById('workContainers').value.split(',').map((s) => s.trim()).filter(Boolean);
@@ -302,7 +336,7 @@ document.getElementById('planWorkForm').addEventListener('submit', async (e) => 
     });
     const box = document.getElementById('comparedBox');
     box.classList.add('visible');
-    box.innerHTML = `<strong>Status: ${plan.status}</strong><div>Expected: ${plan.expected_output.expected_output_summary}</div><button type="button" class="btn-trade btn-inline" id="confirmWorkBtn">Confirm Expected &amp; Run</button>`;
+    box.innerHTML = `<strong>Status: ${plan.status}</strong><div>Expected: ${plan.expected_output.expected_output_summary}</div><button type="button" class="ws-btn-primary" id="confirmWorkBtn">Confirm Expected &amp; Run</button>`;
     document.getElementById('confirmWorkBtn').addEventListener('click', async () => {
       try {
         const runRes = await apiFetch(`/orchestrator/works/${plan.work_id}/confirm-and-run`, {
@@ -320,6 +354,7 @@ document.getElementById('planWorkForm').addEventListener('submit', async (e) => 
   }
 });
 
+// 11. Verifier & Encrypted Backup
 document.getElementById('verifierScanForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
@@ -344,35 +379,95 @@ document.getElementById('backupExportForm').addEventListener('submit', async (e)
   }
 });
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { setDrawer(false); closeModal(); }
-});
+// 12. Web Animations Choreography (Section 1 + Section 2 IntersectionObserver)
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REVEAL = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const LIFT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const D = window.innerWidth <= 680 ? 0.7 : 1;
 
-const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let started = false;
-function clearPending() { document.body.classList.remove('intro-pending'); }
-function runEntrance() {
-  if (started) return;
-  started = true;
-  if (prefersReduced || typeof Element.prototype.animate !== 'function') { clearPending(); return; }
-  const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
-  const reveal = (selector, keyframes, options) => {
-    document.querySelectorAll(selector).forEach((el, idx) => {
-      const delay = typeof options.delay === 'function' ? options.delay(idx) : (options.delay || 0);
-      el.animate(keyframes, { duration: options.duration, delay, easing: ease, fill: 'both' });
-    });
+function playSectionOne() {
+  if (reduced || typeof Element.prototype.animate !== 'function') {
+    document.documentElement.classList.remove('entrance');
+    document.documentElement.classList.add('hero-ready');
+    return;
+  }
+  const anims = [];
+  const anim = (el, kf, opts) => {
+    if (!el) return;
+    anims.push(el.animate(kf, { fill: 'both', ...opts }));
   };
-  clearPending();
-  reveal('.anim-nav-brand, .anim-nav-links, .anim-nav-actions', [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 600, delay: (i) => i * 80 });
-  reveal('.anim-tag', [{ opacity: 0, transform: 'translateY(10px) scale(0.92)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 480, delay: 320 });
-  reveal('.anim-headline', [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 620, delay: 480 });
-  reveal('.anim-lede', [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 540, delay: 680 });
-  reveal('.anim-cta', [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 500, delay: 840 });
-  reveal('.anim-search', [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 560, delay: 1020 });
-  reveal('.anim-cat', [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 520, delay: (i) => 1220 + i * 85 });
+  const lift = (el, px, dur, delay) => anim(el, [{ opacity: 0, transform: `translateY(${px * D}px)` }, { opacity: 1, transform: 'translateY(0)' }], { duration: dur, delay, easing: LIFT });
+
+  anim(document.querySelector('.topbar .logo-link'), [{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 600, delay: 0, easing: LIFT });
+  document.querySelectorAll('.nav-links li').forEach((li, i) => lift(li, 10, 500, 100 + i * 50));
+  lift(burgerBtn, 10, 500, 160);
+  lift(topAuthBtn, 10, 500, 260);
+
+  document.querySelectorAll('.section-one .hl-line').forEach((line, i) => {
+    anim(line, [
+      { opacity: 0, transform: 'translateY(108%)' },
+      { opacity: 1, offset: 0.14 },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { duration: 950, delay: 200 + i * 90, easing: REVEAL });
+  });
+
+  lift(document.querySelector('.subtitle'), 14, 650, 520);
+  anim(document.querySelector('.composer-shell'), [
+    { opacity: 0, transform: `translateY(${22 * D}px) scale(0.985)` },
+    { opacity: 1, transform: 'translateY(0) scale(1)' },
+  ], { duration: 950, delay: 640, easing: REVEAL });
+
+  document.querySelectorAll('.composer-controls [data-enter]').forEach((c, i) => lift(c, 10, 550, 840 + i * 55));
+  anim(document.querySelector('.composer-glow'), [
+    { clipPath: 'inset(0 40% 0 40%)', opacity: 0 },
+    { clipPath: 'inset(0 0% 0 0%)', opacity: 0.95 },
+  ], { duration: 800, delay: 940, easing: REVEAL });
+
+  document.querySelectorAll('.trust-item, .dev-credit').forEach((b, i) => lift(b, 12, 550, 1080 + i * 60));
+
+  setTimeout(() => {
+    document.documentElement.classList.remove('entrance');
+    anims.forEach((a) => a.cancel());
+    document.documentElement.classList.add('hero-ready');
+  }, 1850);
 }
-setTimeout(() => { if (!started) clearPending(); }, 3800);
-const fallbackTimer = setTimeout(runEntrance, 500);
+
+let s1Played = false;
+function startS1() {
+  if (s1Played) return;
+  s1Played = true;
+  playSectionOne();
+}
+const fontTimeout = setTimeout(startS1, 400);
 if (document.fonts && document.fonts.ready) {
-  document.fonts.ready.then(() => { clearTimeout(fallbackTimer); runEntrance(); });
+  document.fonts.ready.then(() => { clearTimeout(fontTimeout); startS1(); });
+}
+
+const s2 = document.querySelector('.section-two');
+if (s2 && !reduced && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver((entries) => {
+    if (!entries[0].isIntersecting) return;
+    io.disconnect();
+    const anims = [];
+    const anim = (el, kf, opts) => { if (el) anims.push(el.animate(kf, { fill: 'both', ...opts })); };
+    const lift = (el, px, dur, delay) => anim(el, [{ opacity: 0, transform: `translateY(${px * D}px)` }, { opacity: 1, transform: 'translateY(0)' }], { duration: dur, delay, easing: LIFT });
+
+    s2.querySelectorAll('.hl-line').forEach((line, i) => {
+      anim(line, [{ opacity: 0, transform: 'translateY(108%)' }, { opacity: 1, offset: 0.14 }, { opacity: 1, transform: 'translateY(0)' }], { duration: 950, delay: i * 90, easing: REVEAL });
+    });
+    lift(s2.querySelector('.subhead'), 14, 650, 300);
+    anim(s2.querySelector('.panel'), [{ opacity: 0, transform: `translateY(${26 * D}px) scale(0.985)` }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 1000, delay: 400, easing: REVEAL });
+    lift(s2.querySelector('.live-row'), 10, 500, 680);
+    anim(s2.querySelector('.chat-card'), [{ transform: `translateY(${18 * D}px)` }, { transform: 'translateY(0)' }], { duration: 850, delay: 720, easing: REVEAL });
+    s2.querySelectorAll('.msg').forEach((m, i) => lift(m, 10, 500, 880 + i * 65));
+    lift(s2.querySelector('.chat-inputbar'), 10, 500, 1240);
+
+    setTimeout(() => {
+      document.documentElement.classList.remove('entrance-s2');
+      anims.forEach((a) => a.cancel());
+    }, 1800);
+  }, { rootMargin: '0px 0px -20% 0px', threshold: 0 });
+  io.observe(s2);
+} else {
+  document.documentElement.classList.remove('entrance-s2');
 }
