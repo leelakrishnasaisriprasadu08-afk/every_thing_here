@@ -271,21 +271,53 @@
         </section>
       </div>
 
-      <!-- PAGE 2: LOGIN & MULTI-STEP MFA -->
+      <!-- PAGE 2: SIGN IN & MULTI-STEP MFA -->
       <section class="view-page workspace-page" id="page-login">
         <div class="ws-container">
-          <h2>Multi-Step Authentication &amp; Vault Unlock</h2>
-          <p class="ws-sub">Argon2id passphrase + 6-digit TOTP MFA + Device Pinning + RAM-only Master Vault Key.</p>
+          <h2>Sign in to HybridMind</h2>
+          <p class="ws-sub">Choose Google, GitHub, Email + MFA, or Phone Number verification to access your Control Plane.</p>
           <div class="ws-grid">
             <div class="ws-card">
-              <h3>Step 1 + Step 2: Login with MFA</h3>
+              <h3>Sign in Options</h3>
+              <div class="oauth-stack">
+                <button type="button" class="oauth-btn" id="googleSignInBtn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12z"/>
+                  </svg>
+                  <span>Continue with Google</span>
+                </button>
+                <button type="button" class="oauth-btn" id="githubSignInBtn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.72 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/>
+                  </svg>
+                  <span>Continue with GitHub</span>
+                </button>
+              </div>
+
+              <div class="auth-divider"><span>or sign in with</span></div>
+
+              <div class="auth-tabs" role="tablist">
+                <button type="button" class="auth-tab active" id="tabEmailBtn">Email + MFA</button>
+                <button type="button" class="auth-tab" id="tabPhoneBtn">Phone Number</button>
+              </div>
+
               <form id="loginForm" class="ws-form">
                 <input id="loginEmail" type="email" class="ws-input" placeholder="dev@hybridmind.dev" required />
                 <input id="loginPass" type="password" class="ws-input" placeholder="Passphrase (12+ chars)" required />
                 <input id="loginTotp" type="text" pattern="\d{6}" class="ws-input" placeholder="6-digit TOTP Code" required />
-                <button type="submit" class="ws-btn-primary">Authenticate Session</button>
+                <button type="submit" class="ws-btn-primary">Sign in with Email</button>
+              </form>
+
+              <form id="phoneLoginForm" class="ws-form" style="display:none;">
+                <input id="loginPhone" type="tel" class="ws-input" placeholder="+91 98765 43210" required />
+                <div class="ws-row">
+                  <input id="phoneOtp" type="text" pattern="\d{6}" class="ws-input" placeholder="6-digit SMS OTP" />
+                  <button type="button" class="ws-btn-outline" id="sendPhoneOtpBtn">Send OTP</button>
+                </div>
+                <button type="submit" class="ws-btn-primary">Sign in with Number</button>
               </form>
             </div>
+
             <div class="ws-card">
               <h3>Unlock Blind Vault in RAM</h3>
               <p class="ws-note">Derives MVK in RAM only. A stolen JWT alone cannot decrypt any API key.</p>
@@ -293,7 +325,7 @@
                 <input id="unlockPass" type="password" class="ws-input" placeholder="Confirm Passphrase" required />
                 <button type="submit" class="ws-btn-outline">Unlock Vault</button>
               </form>
-              <button type="button" class="ws-btn-ghost" id="logoutBtn" style="margin-top:8px;">Logout &amp; Wipe RAM Vault</button>
+              <button type="button" class="ws-btn-ghost" id="logoutBtn" style="margin-top:8px;">Sign out &amp; Wipe RAM Vault</button>
             </div>
           </div>
         </div>

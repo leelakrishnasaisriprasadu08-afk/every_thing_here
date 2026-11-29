@@ -573,6 +573,39 @@ html.hero-ready .send-btn::before {
 .ws-btn-primary { height: 42px; border-radius: 999px; border: none; background: #ffffff; color: #0c0c0c; font-family: inherit; font-weight: 500; font-size: 14px; cursor: pointer; }
 .ws-btn-outline { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--chip-border); background: transparent; color: #fafafa; font-family: inherit; font-size: 13.5px; cursor: pointer; }
 .ws-btn-ghost { height: 38px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--subtitle); font-family: inherit; font-size: 13px; cursor: pointer; }
+.oauth-stack { display: flex; flex-direction: column; gap: 10px; }
+.oauth-btn {
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fafafa;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.oauth-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.55); }
+.auth-divider { display: flex; align-items: center; gap: 10px; color: var(--subtitle); font-size: 12px; margin: 4px 0; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+.auth-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.auth-tab {
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--subtitle);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.auth-tab.active { background: rgba(255, 255, 255, 0.09); color: #fafafa; border-color: rgba(255, 255, 255, 0.35); }
 .ws-note { font-size: 13px; color: var(--subtitle); }
 .ws-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
 .ws-stat { background: var(--box); border: 1px solid var(--hairline); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }

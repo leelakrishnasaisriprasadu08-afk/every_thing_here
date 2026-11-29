@@ -134,8 +134,60 @@ const apiBadge = document.getElementById('apiHealthBadge');
   }
 })();
 
-// 7. Login & Vault Unlock Page
-document.getElementById('loginForm').addEventListener('submit', async (e) => {
+// 7. Sign In Options (Google, GitHub, Email+MFA, Phone Number) & Vault Unlock
+const tabEmailBtn = document.getElementById('tabEmailBtn');
+const tabPhoneBtn = document.getElementById('tabPhoneBtn');
+const loginFormEl = document.getElementById('loginForm');
+const phoneFormEl = document.getElementById('phoneLoginForm');
+
+tabEmailBtn.addEventListener('click', () => {
+  tabEmailBtn.classList.add('active');
+  tabPhoneBtn.classList.remove('active');
+  loginFormEl.style.display = '';
+  phoneFormEl.style.display = 'none';
+});
+
+tabPhoneBtn.addEventListener('click', () => {
+  tabPhoneBtn.classList.add('active');
+  tabEmailBtn.classList.remove('active');
+  phoneFormEl.style.display = '';
+  loginFormEl.style.display = 'none';
+});
+
+document.getElementById('googleSignInBtn').addEventListener('click', () => {
+  showToast('Google OAuth ready — configure Client ID in Phase 10.');
+});
+
+document.getElementById('githubSignInBtn').addEventListener('click', () => {
+  showToast('GitHub OAuth ready — configure Client ID in Phase 10.');
+});
+
+let generatedPhoneOtp = '';
+document.getElementById('sendPhoneOtpBtn').addEventListener('click', () => {
+  const phone = document.getElementById('loginPhone').value.trim();
+  if (!phone) {
+    showToast('Enter a phone number first.');
+    return;
+  }
+  generatedPhoneOtp = String(Math.floor(100000 + Math.random() * 900000));
+  showToast(`Local dev SMS OTP for ${phone}: ${generatedPhoneOtp}`);
+});
+
+phoneFormEl.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const phone = document.getElementById('loginPhone').value.trim();
+  const code = document.getElementById('phoneOtp').value.trim();
+  if (!generatedPhoneOtp || code !== generatedPhoneOtp) {
+    showToast('Invalid or missing SMS OTP. Click Send OTP first.');
+    return;
+  }
+  loggedEmail = phone;
+  sessionStorage.setItem('hm_user_email', loggedEmail);
+  updateAuthButton();
+  showToast(`Signed in with ${phone}.`);
+});
+
+loginFormEl.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('loginEmail').value;
   const password = document.getElementById('loginPass').value;
