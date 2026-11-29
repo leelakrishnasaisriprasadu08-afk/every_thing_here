@@ -19,9 +19,13 @@ def execute_local_ollama_call(
     max_tokens: int = 2000,
     timeout_seconds: int = 60,
     ollama_base_url: str = "http://127.0.0.1:11434",
+    keep_alive: int | str | None = 0,
     transport: httpx.BaseTransport | None = None,
 ) -> ModelCallResult:
-    """Execute inference against local Ollama instance (127.0.0.1 only)."""
+    """Execute inference against local Ollama instance (127.0.0.1 only).
+
+    Defaults to keep_alive=0 so Ollama unloads the model after completion when switching models.
+    """
     url = f"{ollama_base_url.rstrip('/')}/api/generate"
     payload = {
         "model": model_name,
@@ -29,6 +33,8 @@ def execute_local_ollama_call(
         "stream": False,
         "options": {"temperature": temperature, "num_predict": max_tokens},
     }
+    if keep_alive is not None:
+        payload["keep_alive"] = keep_alive
     with httpx.Client(timeout=timeout_seconds, transport=transport) as client:
         resp = client.post(url, json=payload)
         resp.raise_for_status()

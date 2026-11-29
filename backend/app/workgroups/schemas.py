@@ -43,6 +43,8 @@ class GroupTaskInput(BaseModel):
     prompt: str = Field(min_length=5, max_length=16000)
     publish_topic: str | None = Field(default=None, max_length=64)
     estimated_cost_usd: float = Field(default=0.0, ge=0.0, le=5.0)
+    min_local_ram_mb: int = Field(default=2048, ge=256, le=65536)
+    overflow_cloud_container_id: str | None = Field(default=None, max_length=120)
 
 
 class ParallelGroupRunRequest(BaseModel):
@@ -55,3 +57,4 @@ class ParallelGroupRunResponse(BaseModel):
     completed_groups: list[str]
     bus_messages_published: int
     group_outputs: dict[str, str]
+    ram_scheduler: dict = Field(default_factory=dict)

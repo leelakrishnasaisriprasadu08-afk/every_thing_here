@@ -1,5 +1,7 @@
 """Phase 7 tests: Work Groups, Pub/Sub Contracts, Bus Poisoning Defense, and Parallel Runs."""
 
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
 from app.core.rate_limit import rate_limiter
@@ -142,3 +144,103 @@ def test_workgroups_pubsub_poison_defense_and_parallel_run(client: TestClient):
     )
     assert qa_read.status_code == 200
     assert len(qa_read.json()) == 1
+    assert body["ram_scheduler"]["max_local_slots"] >= 1
+
+
+def test_ram_guard_low_ram_overflow_respects_privacy(client: TestClient):
+    headers, mock_key_id = _setup_authenticated_user_with_vault(client)
+
+    # Create: (1) public_only local container, (2) full_private local container, (3) cloud mock container
+    assert client.post(
+        "/containers",
+        headers=headers,
+        json={
+            "container_id": "ctr-local-public",
+            "display_name": "Public Local",
+            "provider": "ollama",
+            "model_name": "llama3.2",
+            "is_local": True,
+            "privacy_level": "public_only",
+        },
+    ).status_code == 200
+
+    assert client.post(
+        "/containers",
+        headers=headers,
+        json={
+            "container_id": "ctr-local-private",
+            "display_name": "Private Local",
+            "provider": "ollama",
+            "model_name": "llama3.2",
+            "is_local": True,
+            "privacy_level": "full_private",
+        },
+    ).status_code == 200
+
+    assert client.post(
+        "/containers",
+        headers=headers,
+        json={
+            "container_id": "ctr-mock-writer-01",
+            "display_name": "Cloud Overflow",
+            "provider": "mock",
+            "model_name": "mock-gpt4o",
+            "is_local": False,
+            "api_key_id": mock_key_id,
+            "privacy_level": "public_only",
+        },
+    ).status_code == 200
+
+    assert client.post(
+        "/workgroups",
+        headers=headers,
+        json={
+            "group_id": "grp-pub-local",
+            "name": "Public Local Group",
+            "group_type": "writing",
+            "container_id": "ctr-local-public",
+        },
+    ).status_code == 200
+
+    assert client.post(
+        "/workgroups",
+        headers=headers,
+        json={
+            "group_id": "grp-priv-local",
+            "name": "Private Local Group",
+            "group_type": "code",
+            "container_id": "ctr-local-private",
+        },
+    ).status_code == 200
+
+    # Simulate low free RAM (1024 MB < 4096 MB)
+    rate_limiter.reset()
+    with patch("app.workgroups.service.get_available_ram_mb", return_value=1024):
+        res = client.post(
+            "/workgroups/runs",
+            headers=headers,
+            json={
+                "run_id": "run-low-ram-01",
+                "tasks": [
+                    {
+                        "group_id": "grp-pub-local",
+                        "prompt": "Write public tagline",
+                        "min_local_ram_mb": 4096,
+                        "overflow_cloud_container_id": "ctr-mock-writer-01",
+                    },
+                    {
+                        "group_id": "grp-priv-local",
+                        "prompt": "Review private code",
+                        "min_local_ram_mb": 4096,
+                        "overflow_cloud_container_id": "ctr-mock-writer-01",
+                    },
+                ],
+            },
+        )
+    assert res.status_code == 200
+    data = res.json()
+    # Public group overflowed to cloud; Private group stayed local!
+    assert len(data["ram_scheduler"]["overflow_events"]) == 1
+    assert "grp-pub-local" in data["ram_scheduler"]["overflow_events"][0]
+    assert "[Mock ctr-mock-writer-01]" in data["group_outputs"]["grp-pub-local"]
+    assert "[Local Failover ctr-local-private]" in data["group_outputs"]["grp-priv-local"]
