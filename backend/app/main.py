@@ -1,0 +1,79 @@
+"""HybridMind FastAPI Application Entry Point (Phase 0 + Phase 1 + Phase 2)."""
+
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request, Response, status
+from fastapi.responses import JSONResponse, PlainTextResponse
+
+from app.auth.router import router as auth_router
+from app.core.config import settings
+from app.core.rate_limit import rate_limiter
+from app.db.database import init_db
+from app.vault.router import router as vault_router
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version="0.2.0",
+    docs_url="/docs",
+    redoc_url=None,
+    lifespan=lifespan,
+)
+
+
+@app.middleware("http")
+async def security_perimeter_middleware(request: Request, call_next):
+    """Enforce payload size limit, IP ban check, and security response headers."""
+    ip = request.client.host if request.client else "127.0.0.1"
+    if rate_limiter.is_banned(ip):
+        return JSONResponse(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            content={"detail": "Access temporarily blocked due to suspicious activity."},
+        )
+
+    content_length = request.headers.get("content-length")
+    if content_length and int(content_length) > settings.MAX_PAYLOAD_BYTES:
+        return JSONResponse(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            content={"detail": "Payload exceeds maximum allowed size (1 MB)."},
+        )
+
+    response: Response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/health", tags=["System"])
+def health_check():
+    return {"status": "ok", "mode": "local-first", "host": settings.HOST}
+
+
+@app.get("/.well-known/security.txt", response_class=PlainTextResponse, tags=["System"])
+def security_txt():
+    return (
+        "Contact: mailto:security@hybridmind.local\n"
+        "Preferred-Languages: en\n"
+        "Policy: https://hybridmind.local/security-policy\n"
+        "# Scope: Auth bypass, Vault leaks, Container escape.\n"
+        "# Out-of-scope: Volumetric DDoS, testing against real user keys.\n"
+    )
+
+
+@app.api_route("/.env", methods=["GET", "POST"], include_in_schema=False)
+@app.api_route("/admin-backup.sql", methods=["GET", "POST"], include_in_schema=False)
+def honeypot_trap(request: Request):
+    """Honeypot trap for automated scanners."""
+    ip = request.client.host if request.client else "127.0.0.1"
+    rate_limiter.ban_ip(ip, duration_seconds=900)
+    return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"detail": "Not found"})
+
+
+app.include_router(auth_router)
+app.include_router(vault_router)

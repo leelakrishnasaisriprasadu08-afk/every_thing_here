@@ -1,0 +1,27 @@
+{
+  "valid_users": [
+    {
+      "email": "dev.alice@hybridmind.dev",
+      "password": "StrongPassphrase!2026#Alpha",
+      "device_fingerprint": "win11-workstation-alice-001",
+      "device_name": "Alice Dev Laptop"
+    },
+    {
+      "email": "dev.bob@hybridmind.dev",
+      "password": "AnotherSecurePass!2026#Beta",
+      "device_fingerprint": "linux-rig-bob-002",
+      "device_name": "Bob Ubuntu Desktop"
+    }
+  ],
+  "weak_passwords": [
+    "short123",
+    "password1234",
+    "123456789012"
+  ],
+  "untrusted_devices": [
+    {
+      "device_fingerprint": "unknown-cafe-laptop-999",
+      "device_name": "Unknown Laptop"
+    }
+  ]
+}

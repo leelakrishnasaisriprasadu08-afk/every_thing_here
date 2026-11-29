@@ -1,0 +1,26 @@
+{
+  "sample_keys": [
+    {
+      "provider": "mock",
+      "label": "Local Mock Model Key",
+      "raw_api_key": "mock-secret-key-998877665544",
+      "monthly_cap_usd": 5.0,
+      "allowed_container_ids": ["ctr-mock-writer-01", "ctr-mock-coder-01"]
+    },
+    {
+      "provider": "openai",
+      "label": "OpenAI Creative Writer Key",
+      "raw_api_key": "sk-proj-TESTONLY00001111222233334444",
+      "monthly_cap_usd": 0.05,
+      "allowed_container_ids": ["ctr-gpt4o-creative-01"]
+    },
+    {
+      "provider": "gemini",
+      "label": "Gemini Research Key",
+      "raw_api_key": "AIzaSyTESTONLY_DUMMY_KEY_1234567890",
+      "monthly_cap_usd": 2.0,
+      "allowed_container_ids": ["ctr-gemini-research-01"]
+    }
+  ],
+  "rotated_key": "sk-proj-ROTATED99998888777766665555"
+}

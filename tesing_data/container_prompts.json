@@ -1,0 +1,24 @@
+{
+  "valid_prompts": [
+    {
+      "container_id": "ctr-mock-writer-01",
+      "prompt": "Write a 3-line hero headline for a local-first AI orchestrator.",
+      "estimated_cost_usd": 0.002
+    },
+    {
+      "container_id": "ctr-gpt4o-creative-01",
+      "prompt": "Draft release notes for HybridMind v0.2.",
+      "estimated_cost_usd": 0.02
+    }
+  ],
+  "unauthorized_container_attempt": {
+    "container_id": "ctr-rogue-unscoped-99",
+    "prompt": "Try to use a key I was never granted.",
+    "estimated_cost_usd": 0.001
+  },
+  "budget_overflow_attempt": {
+    "container_id": "ctr-gpt4o-creative-01",
+    "prompt": "Run a massive job that exceeds the $0.05 cap.",
+    "estimated_cost_usd": 1.5
+  }
+}
