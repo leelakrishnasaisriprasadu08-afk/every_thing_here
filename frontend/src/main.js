@@ -51,7 +51,7 @@ const overlayAuthBtn = document.getElementById('overlayAuthBtn');
 const sidebar = document.getElementById('sidebar');
 
 function updateAuthButton() {
-  const label = accessToken && loggedEmail ? loggedEmail.split('@')[0] : 'Login';
+  const label = accessToken && loggedEmail ? loggedEmail.split('@')[0] : 'Sign in';
   topAuthBtn.textContent = label;
   overlayAuthBtn.textContent = label;
 }
