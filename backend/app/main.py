@@ -14,6 +14,7 @@ from app.models_hub.router import router as models_router
 from app.orchestrator.router import router as orchestrator_router
 from app.vault.router import router as vault_router
 from app.verifier.router import router as verifier_router
+from app.workgroups.router import router as workgroups_router
 
 
 @asynccontextmanager
@@ -87,3 +88,4 @@ app.include_router(verifier_router)
 app.include_router(models_router)
 app.include_router(orchestrator_router)
 app.include_router(backup_router)
+app.include_router(workgroups_router)

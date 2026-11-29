@@ -32,13 +32,15 @@ every_thing_here/
 │   │   ├── verifier/            # Phase 4: Malicious file & output Verifier (AST, magic-bytes)
 │   │   ├── models_hub/          # Phase 5: Local Ollama & Cloud (OpenAI/Gemini/Anthropic) adapters
 │   │   ├── orchestrator/        # Phase 6: 12-model cap, checkpointed progress & failover handoff
-│   │   └── backup/              # Encrypted online backup export & offline restore
+│   │   ├── backup/              # Encrypted online backup export & offline restore
+│   │   └── workgroups/          # Phase 7: Parallel Work Groups & Controlled Pub/Sub Message Bus
 │   └── tests/
 │       ├── test_phase1_phase2.py
 │       ├── test_phase3_containers.py
 │       ├── test_phase4_verifier.py
 │       ├── test_phase5_models_hub.py
-│       └── test_phase6_orchestrator_and_backup.py
+│       ├── test_phase6_orchestrator_and_backup.py
+│       └── test_phase7_workgroups.py
 └── tesing_data/                 # Structured test datasets for automated & manual runs
     ├── users.json
     ├── api_keys.json
@@ -48,7 +50,8 @@ every_thing_here/
     ├── requirements_tasks.json
     ├── verifier_samples.json
     ├── models_hub_samples.json
-    └── orchestrator_failover.json
+    ├── orchestrator_failover.json
+    └── workgroups_samples.json
 ```
 
 ---
@@ -86,7 +89,7 @@ Interactive API docs are available locally at `http://127.0.0.1:8000/docs`.
 - [x] **Phase 4:** Malicious File & Output Verifier (Magic-Bytes, Python AST, Quarantine & HMAC Sign)
 - [x] **Phase 5:** Local (Ollama) & Cloud Model Integration (`httpx` adapters, header-only keys, health check)
 - [x] **Phase 6:** Orchestrator Brain (Max 12 Models, Checkpointed Failover Handoff, Cost Graph, Encrypted Online Backup)
-- [ ] **Phase 7:** Work Groups & Controlled Message Bus *(Next)*
-- [ ] **Phase 8:** Merge Brain & Output Packaging
+- [x] **Phase 7:** Work Groups & Controlled Message Bus (Pub/Sub Contracts, Bus Poisoning Defense, Parallel Runs)
+- [ ] **Phase 8:** Merge Brain & Output Packaging *(Next)*
 - [ ] **Phase 9:** User Control Plane UI
 - [ ] **Phase 10:** Hardening, Audit & Launch

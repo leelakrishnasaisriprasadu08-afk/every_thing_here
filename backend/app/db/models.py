@@ -275,3 +275,32 @@ class OrchestratedWork(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+
+class WorkGroup(Base):
+    """Phase 7: Specialized team of a container with strict Pub/Sub bus contracts."""
+    __tablename__ = "work_groups"
+
+    id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    group_type: Mapped[str] = mapped_column(String(32), nullable=False)  # research | code | writing | creative | analysis | qa
+    container_id: Mapped[str] = mapped_column(String(120), ForeignKey("model_containers.id", ondelete="CASCADE"), nullable=False)
+    publishes_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    subscribes_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class BusMessage(Base):
+    """Phase 7: Schema-checked, redacted, Verifier-cleared message on the Controlled Bus."""
+    __tablename__ = "bus_messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    run_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
+    sender_group_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    topic: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    payload_sanitized: Mapped[str] = mapped_column(Text, nullable=False)
+    verifier_report_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
