@@ -270,6 +270,9 @@ class OrchestratedWork(Base):
     completed_steps_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     checkpoint_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
     failover_log_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    expected_contract_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    expected_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    comparison_report_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
     final_output: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="PENDING", nullable=False)  # PENDING | RUNNING | COMPLETED | FAILED
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

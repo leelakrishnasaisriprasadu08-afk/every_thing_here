@@ -192,3 +192,114 @@ def test_blind_vault_key_cost_graph_failover_and_backup(client: TestClient):
         )
         assert ok_rest.status_code == 200
         assert ok_rest.json()["restored_containers"] == 1
+
+
+def test_compared_path_expected_confirmation_and_drift_detection(client: TestClient):
+    users = load_json("users.json")
+    alice = users["valid_users"][0]
+    clock = _SimulatedClock()
+
+    with patch("app.auth.service.time.time", side_effect=clock.time):
+        secret, _ = _register_and_enable_mfa(client, alice)
+        access_token, _ = _login_full(client, alice, secret, clock)
+        headers = {
+            "Authorization": f"Bearer {access_token}",
+            "X-Device-Fingerprint": alice["device_fingerprint"],
+        }
+
+        assert client.post(
+            "/containers",
+            headers=headers,
+            json={
+                "container_id": "ctr-compare-local",
+                "display_name": "Local Compare Worker",
+                "provider": "ollama",
+                "model_name": "llama3.2",
+                "is_local": True,
+                "privacy_level": "full_private",
+            },
+        ).status_code == 200
+
+        # Step 1: Plan work with Expected Output Contract (no model runs yet)
+        plan_res = client.post(
+            "/orchestrator/works/plan",
+            headers=headers,
+            json={
+                "title": "Compare Test Work",
+                "goal_text": "Verify expected vs actual comparison.",
+                "assigned_container_ids": ["ctr-compare-local"],
+                "steps": [
+                    {
+                        "step_name": "Generate Summary",
+                        "preferred_container_id": "ctr-compare-local",
+                        "prompt": "Summarize local security.",
+                    }
+                ],
+                "expected_output": {
+                    "expected_output_summary": "A concise summary mentioning Local and Completed.",
+                    "expected_format": "markdown",
+                    "required_keywords": ["Local", "Completed"],
+                    "min_length_chars": 20,
+                },
+            },
+        )
+        assert plan_res.status_code == 200
+        plan_body = plan_res.json()
+        assert plan_body["status"] == "AWAITING_EXPECTED_CONFIRMATION"
+        work_id = plan_body["work_id"]
+
+        # Step 2a: Cannot execute if expected_confirmed=False
+        unconfirmed = client.post(
+            f"/orchestrator/works/{work_id}/confirm-and-run",
+            headers=headers,
+            json={"expected_confirmed": False},
+        )
+        assert unconfirmed.status_code == 400
+
+        # Step 2b: User confirms expected output -> models run -> MATCHED
+        confirmed = client.post(
+            f"/orchestrator/works/{work_id}/confirm-and-run",
+            headers=headers,
+            json={"expected_confirmed": True},
+        )
+        assert confirmed.status_code == 200
+        cbody = confirmed.json()
+        assert cbody["status"] == "COMPLETED"
+        assert cbody["comparison_report"]["comparison_verdict"] == "MATCHED"
+        assert cbody["comparison_report"]["match_score"] == 100
+        assert cbody["comparison_report"]["missing_keywords"] == []
+
+        # Step 3: Drift detection when expected keywords are NOT in actual output
+        plan2 = client.post(
+            "/orchestrator/works/plan",
+            headers=headers,
+            json={
+                "title": "Drift Test Work",
+                "goal_text": "Check drift detection.",
+                "assigned_container_ids": ["ctr-compare-local"],
+                "steps": [
+                    {
+                        "step_name": "Step 1",
+                        "preferred_container_id": "ctr-compare-local",
+                        "prompt": "Run task.",
+                    }
+                ],
+                "expected_output": {
+                    "expected_output_summary": "Must include quantum-flux-999.",
+                    "expected_format": "markdown",
+                    "required_keywords": ["quantum-flux-999", "hyper-matrix-888"],
+                    "min_length_chars": 20,
+                },
+            },
+        )
+        work_id_2 = plan2.json()["work_id"]
+        rate_limiter.reset()
+        drift_res = client.post(
+            f"/orchestrator/works/{work_id_2}/confirm-and-run",
+            headers=headers,
+            json={"expected_confirmed": True},
+        )
+        assert drift_res.status_code == 200
+        dbody = drift_res.json()
+        assert dbody["comparison_report"]["comparison_verdict"] == "DRIFT_DETECTED"
+        assert len(dbody["comparison_report"]["missing_keywords"]) == 2
