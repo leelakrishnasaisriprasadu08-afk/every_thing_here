@@ -18,8 +18,14 @@
 ```text
 every_thing_here/
 ├── README.md                    # Project overview & quickstart
-├── STEPS.md                     # Live log of discussions, decisions, and executions
-├── .gitignore                   # Excludes .venv, local SQLite DBs, and secrets
+├── .gitignore                   # Excludes .venv, node_modules, local DBs, and private notes
+├── frontend/                    # Phase 9: Vite + Vanilla JS HybridMind Control Plane UI
+│   ├── package.json             # Vite scripts (npm run dev / npm run build)
+│   ├── vite.config.js           # 127.0.0.1:5173 + /api proxy to FastAPI
+│   ├── index.html               # Dark-lime glassmorphic Control Plane & FAQ
+│   └── src/
+│       ├── styles.css
+│       └── main.js              # Wired to Auth, Blind Vault, Cost Graph, Containers, Compared Path, Verifier
 ├── backend/                     # Python 3.12 + FastAPI local-first backend
 │   ├── requirements.txt         # Pinned dependencies
 │   ├── app/
@@ -79,7 +85,14 @@ cd backend
 .\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Interactive API docs are available locally at `http://127.0.0.1:8000/docs`.
+### 4. Start the Control Plane Web UI (`127.0.0.1:5173`)
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Interactive API docs are available locally at `http://127.0.0.1:8000/docs` and the Web UI at `http://127.0.0.1:5173`.
 
 ---
 
@@ -94,5 +107,5 @@ Interactive API docs are available locally at `http://127.0.0.1:8000/docs`.
 - [x] **Phase 6:** Orchestrator Brain (Max 12 Models, Checkpointed Failover Handoff, Cost Graph, Encrypted Online Backup)
 - [x] **Phase 7:** Work Groups & Controlled Message Bus (Pub/Sub Contracts, Bus Poisoning Defense, Parallel Runs)
 - [x] **Phase 8:** Merge Brain & Output Packaging (Conflict Resolution, Quality Gate, Final Verifier)
-- [ ] **Phase 9:** User Control Plane UI *(Next)*
-- [ ] **Phase 10:** Hardening, Audit & Launch
+- [x] **Phase 9:** User Control Plane UI (Vite Dark-Lime Console, Cost Graph, Study-Approve, Compared Path)
+- [ ] **Phase 10:** Hardening, Audit & Launch *(Next)*

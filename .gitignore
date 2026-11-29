@@ -31,3 +31,7 @@ Thumbs.db
 # Private Local Notes (never push to GitHub)
 STEPS.md
 EXPLANATION.md
+
+# Frontend / Node
+node_modules/
+frontend/dist/
