@@ -27,3 +27,7 @@ backend/data/
 *.log
 .DS_Store
 Thumbs.db
+
+# Private Local Notes (never push to GitHub)
+STEPS.md
+EXPLANATION.md
