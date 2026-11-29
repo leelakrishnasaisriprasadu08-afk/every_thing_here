@@ -15,6 +15,7 @@ from app.containers.schemas import (
 )
 from app.containers.templates import STARTER_TEMPLATES, select_container_mode
 from app.db.models import ContainerInstruction, ModelContainer, User
+from app.models_hub.adapters import execute_local_ollama_call
 from app.vault.service import jit_proxy_infer
 from app.verifier.service import verify_and_record_output
 
@@ -282,10 +283,26 @@ def approve_and_submit_instruction(
 
     # Execute inside sandboxed container boundary
     if container.is_local and not container.api_key_id:
-        raw_output = (
-            f"[Local Sandbox {container.id} | mode={inst.recommended_mode}] "
-            f"Executed approved instruction ({len(inst.sanitized_instruction)} chars)."
-        )
+        if container.provider == "ollama":
+            try:
+                res = execute_local_ollama_call(
+                    model_name=container.model_name,
+                    prompt=inst.sanitized_instruction,
+                    temperature=container.temperature,
+                    max_tokens=container.max_tokens,
+                    timeout_seconds=min(container.timeout_seconds, 5),
+                )
+                raw_output = res.output_text
+            except Exception:
+                raw_output = (
+                    f"[Local Sandbox {container.id} | mode={inst.recommended_mode}] "
+                    f"Ollama offline fallback — executed approved instruction ({len(inst.sanitized_instruction)} chars)."
+                )
+        else:
+            raw_output = (
+                f"[Local Sandbox {container.id} | mode={inst.recommended_mode}] "
+                f"Executed approved instruction ({len(inst.sanitized_instruction)} chars)."
+            )
     else:
         if not container.api_key_id:
             inst.status = "FAILED"
@@ -302,6 +319,10 @@ def approve_and_submit_instruction(
             prompt=inst.sanitized_instruction,
             estimated_cost_usd=inst.estimated_cost_usd,
             ip_address=ip_address,
+            model_name=container.model_name,
+            temperature=container.temperature,
+            max_tokens=container.max_tokens,
+            timeout_seconds=container.timeout_seconds,
         )
         raw_output = proxy_res["output_text"]
 

@@ -1,0 +1,22 @@
+{
+  "ollama_sample": {
+    "model_name": "deepseek-coder-local",
+    "prompt": "Write a Python function to reverse a string.",
+    "mock_response": "def reverse_str(s: str) -> str:\n    return s[::-1]"
+  },
+  "openai_sample": {
+    "model_name": "gpt-4o",
+    "prompt": "Summarize HybridMind in one sentence.",
+    "mock_response": "HybridMind orchestrates local and cloud AI models inside user-approved zero-trust containers."
+  },
+  "gemini_sample": {
+    "model_name": "gemini-2.0-flash",
+    "prompt": "List 2 benefits of local-first AI.",
+    "mock_response": "1. Full data privacy. 2. Zero API token cost."
+  },
+  "anthropic_sample": {
+    "model_name": "claude-3-5-sonnet-20241022",
+    "prompt": "Review this architecture.",
+    "mock_response": "The separation of auth, vault, containers, and verifier follows strong defense-in-depth."
+  }
+}

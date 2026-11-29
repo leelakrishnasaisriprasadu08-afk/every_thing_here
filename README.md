@@ -29,11 +29,13 @@ every_thing_here/
 │   │   ├── auth/                # Phase 1: Multi-step auth, MFA, device & IP pinning
 │   │   ├── vault/               # Phase 2: Encrypted API Key Vault & JIT Proxy
 │   │   ├── containers/          # Phase 3: Boxed containers, redactor, study-approval plane
-│   │   └── verifier/            # Phase 4: Malicious file & output Verifier (AST, magic-bytes)
+│   │   ├── verifier/            # Phase 4: Malicious file & output Verifier (AST, magic-bytes)
+│   │   └── models_hub/          # Phase 5: Local Ollama & Cloud (OpenAI/Gemini/Anthropic) adapters
 │   └── tests/
 │       ├── test_phase1_phase2.py
 │       ├── test_phase3_containers.py
-│       └── test_phase4_verifier.py
+│       ├── test_phase4_verifier.py
+│       └── test_phase5_models_hub.py
 └── tesing_data/                 # Structured test datasets for automated & manual runs
     ├── users.json
     ├── api_keys.json
@@ -41,7 +43,8 @@ every_thing_here/
     ├── container_prompts.json
     ├── containers.json
     ├── requirements_tasks.json
-    └── verifier_samples.json
+    ├── verifier_samples.json
+    └── models_hub_samples.json
 ```
 
 ---
@@ -77,8 +80,8 @@ Interactive API docs are available locally at `http://127.0.0.1:8000/docs`.
 - [x] **Phase 2:** Encrypted API Key Vault & JIT Proxy (RAM-only MVK, AES-256-GCM + AAD, Breach Containment)
 - [x] **Phase 3:** Boxed Model Containers & User Control Plane (Dynamic Modes, Redactor, Study & Approve)
 - [x] **Phase 4:** Malicious File & Output Verifier (Magic-Bytes, Python AST, Quarantine & HMAC Sign)
-- [ ] **Phase 5:** Local (Ollama) & Cloud Model Integration *(Next)*
-- [ ] **Phase 6:** Orchestrator Brain (Intent Parser + Dependency DAG)
+- [x] **Phase 5:** Local (Ollama) & Cloud Model Integration (`httpx` adapters, header-only keys, health check)
+- [ ] **Phase 6:** Orchestrator Brain (Intent Parser + Dependency DAG) *(Next)*
 - [ ] **Phase 7:** Work Groups & Controlled Message Bus
 - [ ] **Phase 8:** Merge Brain & Output Packaging
 - [ ] **Phase 9:** User Control Plane UI

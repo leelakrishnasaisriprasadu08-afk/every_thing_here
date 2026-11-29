@@ -17,6 +17,7 @@ from app.core.security import (
     zero_bytearray,
 )
 from app.db.models import APIKey, KeyContainerScope, User
+from app.models_hub.adapters import execute_cloud_model_call
 
 
 def _utcnow() -> datetime:
@@ -251,6 +252,11 @@ def jit_proxy_infer(
     prompt: str,
     estimated_cost_usd: float,
     ip_address: str,
+    model_name: str | None = None,
+    temperature: float = 0.7,
+    max_tokens: int = 2000,
+    timeout_seconds: int = 60,
+    transport=None,
 ) -> dict:
     """Just-In-Time API Proxy: decrypts key in RAM, executes call, zeros key immediately.
 
@@ -300,16 +306,26 @@ def jit_proxy_infer(
     # 3. JIT decrypt into mutable bytearray + immediate zeroing
     aad = _build_aad(user.id, record.id, record.provider)
     decrypted_buf: bytearray | None = None
+    default_models = {"openai": "gpt-4o", "gemini": "gemini-2.0-flash", "anthropic": "claude-3-5-sonnet-20241022", "mock": "mock-model"}
+    target_model = model_name or default_models.get(record.provider, "mock-model")
     try:
         plaintext_bytes = aes_gcm_decrypt(mvk, record.nonce, record.encrypted_key_blob, aad=aad)
         decrypted_buf = bytearray(plaintext_bytes)
-
-        # In Phase 5, real HTTP adapters (OpenAI/Gemini/Anthropic) plug in here.
-        # For Phase 2 local-first verification, we confirm key integrity without ever returning it.
-        if record.provider == "mock":
-            output_text = f"[Mock {container_id}] Verified JIT execution for prompt ({len(prompt)} chars)."
-        else:
-            output_text = f"[Proxy {record.provider} -> {container_id}] Ready for Phase 5 adapter ({len(prompt)} chars)."
+        result = execute_cloud_model_call(
+            provider=record.provider,
+            model_name=target_model,
+            raw_api_key=decrypted_buf.decode("utf-8"),
+            prompt=prompt,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout_seconds=timeout_seconds,
+            transport=transport,
+        )
+        output_text = (
+            f"[Mock {container_id}] {result.output_text}"
+            if record.provider == "mock"
+            else result.output_text
+        )
     finally:
         zero_bytearray(decrypted_buf)
 
