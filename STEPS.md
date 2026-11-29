@@ -73,4 +73,12 @@
 - **Discussed:**
   - User requested `README.md` and `STEPS.md` to track both discussions and executional updates on every prompt going forward.
 - **Executed:**
-  - Created `README.md` and `STEPS.md` in repo root, and pushed to `origin/main`.
+  - Created `README.md` and `STEPS.md` in repo root, and pushed to `origin/main` (`775ce80`).
+
+### Step 9: Phase 3 Discussion — Boxed Model Containers & User Control Plane
+- **Discussed:**
+  - Designing `MODEL_CONTAINERS` (boxed parameters: model params, tool firewall, privacy scope, redaction rules, budget caps, timeout) and `CONTAINER_INSTRUCTIONS` (User Control Plane approval queue: `PENDING_APPROVAL` → `APPROVED`/`EDITED`/`REJECTED` → `RUNNING` → `COMPLETED`).
+  - Connecting Phase 3 containers to Phase 2's `KEY_CONTAINER_SCOPES` and `jit_proxy_infer()` so containers never touch raw API keys.
+  - Pre-flight PII/secret redaction before cloud container execution.
+- **Executed:**
+  - Updated `STEPS.md` with Phase 3 discussion items; awaiting user confirmation on Phase 3 decisions before coding `backend/app/containers/`.
