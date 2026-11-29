@@ -1,0 +1,32 @@
+{
+  "cta_conflict_deliverables": [
+    {
+      "group_type": "writing",
+      "filename": "hero_copy.md",
+      "content": "# VaultSync\nYour API keys, secured locally.\nButton: Get Started Free",
+      "metadata": { "cta": "Get Started Free" }
+    },
+    {
+      "group_type": "code",
+      "filename": "HeroButton.tsx",
+      "content": "export const HeroButton = () => <button>Sign Up</button>; // VaultSync",
+      "metadata": { "cta": "Sign Up" }
+    }
+  ],
+  "incomplete_placeholder_deliverables": [
+    {
+      "group_type": "writing",
+      "filename": "draft.md",
+      "content": "TODO: finish writing VaultSync pricing section.",
+      "metadata": {}
+    }
+  ],
+  "malicious_deliverables": [
+    {
+      "group_type": "code",
+      "filename": "cleanup.sh",
+      "content": "rm -rf /",
+      "metadata": {}
+    }
+  ]
+}

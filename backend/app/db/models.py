@@ -304,3 +304,21 @@ class BusMessage(Base):
     verifier_report_id: Mapped[str] = mapped_column(String(36), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
+
+class MergedPackage(Base):
+    """Phase 8: Final consistency-checked, quality-gated, Verifier-signed deliverable package."""
+    __tablename__ = "merged_packages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    run_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    consistency_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    quality_gate_passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    conflicts_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    package_manifest_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    summary_md: Mapped[str] = mapped_column(Text, nullable=False)
+    verifier_report_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)  # READY | NEEDS_REVIEW | BLOCKED
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+

@@ -10,6 +10,7 @@ from app.containers.router import router as containers_router
 from app.core.config import settings
 from app.core.rate_limit import rate_limiter
 from app.db.database import init_db
+from app.merger.router import router as merger_router
 from app.models_hub.router import router as models_router
 from app.orchestrator.router import router as orchestrator_router
 from app.vault.router import router as vault_router
@@ -89,3 +90,4 @@ app.include_router(models_router)
 app.include_router(orchestrator_router)
 app.include_router(backup_router)
 app.include_router(workgroups_router)
+app.include_router(merger_router)
