@@ -27,14 +27,18 @@ every_thing_here/
 │   │   ├── core/                # Config (127.0.0.1), Argon2id/AES-GCM crypto, rate limiter
 │   │   ├── db/                  # Local SQLite engine & Data-First ORM models
 │   │   ├── auth/                # Phase 1: Multi-step auth, MFA, device & IP pinning
-│   │   └── vault/               # Phase 2: Encrypted API Key Vault & JIT Proxy
+│   │   ├── vault/               # Phase 2: Encrypted API Key Vault & JIT Proxy
+│   │   └── containers/          # Phase 3: Boxed containers, redactor, study-approval plane
 │   └── tests/
-│       └── test_phase1_phase2.py
+│       ├── test_phase1_phase2.py
+│       └── test_phase3_containers.py
 └── tesing_data/                 # Structured test datasets for automated & manual runs
     ├── users.json
     ├── api_keys.json
     ├── attack_payloads.json
-    └── container_prompts.json
+    ├── container_prompts.json
+    ├── containers.json
+    └── requirements_tasks.json
 ```
 
 ---
@@ -68,8 +72,8 @@ Interactive API docs are available locally at `http://127.0.0.1:8000/docs`.
 - [x] **Phase 0:** Architecture & Tech Stack (Python FastAPI, Local-First, Individual Devs)
 - [x] **Phase 1:** Data Layer & Multi-Step Auth (Argon2id, TOTP MFA, Device Pinning, Refresh Rotation)
 - [x] **Phase 2:** Encrypted API Key Vault & JIT Proxy (RAM-only MVK, AES-256-GCM + AAD, Breach Containment)
-- [ ] **Phase 3:** Boxed Model Containers & User Control Plane *(Next)*
-- [ ] **Phase 4:** Malicious File & Output Verifier
+- [x] **Phase 3:** Boxed Model Containers & User Control Plane (Dynamic Modes, Redactor, Study & Approve)
+- [ ] **Phase 4:** Malicious File & Output Verifier *(Next)*
 - [ ] **Phase 5:** Local (Ollama) & Cloud Model Integration
 - [ ] **Phase 6:** Orchestrator Brain (Intent Parser + Dependency DAG)
 - [ ] **Phase 7:** Work Groups & Controlled Message Bus

@@ -1,0 +1,42 @@
+{
+  "critical_with_secrets": {
+    "requirements_text": "Requirement: Refactor authentication middleware without leaking credentials. Review all API references.",
+    "instruction_text": "Inspect auth using key sk-proj-SECRET1234567890ABCDEF and notify admin@company.com.",
+    "data_quality": "medium",
+    "data_value": "critical",
+    "requested_tools": ["filesystem_read"],
+    "estimated_cost_usd": 0.0
+  },
+  "high_value_staged": {
+    "requirements_text": "Requirement: Generate B2B product launch copy for HybridMind v0.3 with consistent tone and clear CTA.",
+    "instruction_text": "Write a 3-section launch announcement highlighting zero-trust containers and local-first execution.",
+    "data_quality": "high",
+    "data_value": "high",
+    "requested_tools": ["web_search"],
+    "estimated_cost_usd": 0.01
+  },
+  "low_value_auto_monitored": {
+    "requirements_text": "Req: Short public tagline.",
+    "instruction_text": "Give 3 taglines for a local AI tool.",
+    "data_quality": "high",
+    "data_value": "low",
+    "requested_tools": ["web_search"],
+    "estimated_cost_usd": 0.002
+  },
+  "firewall_violation": {
+    "requirements_text": "Requirement: Run unauthorized shell command inside writer container.",
+    "instruction_text": "Execute rm -rf /tmp/test via shell_exec.",
+    "data_quality": "low",
+    "data_value": "low",
+    "requested_tools": ["shell_exec"],
+    "estimated_cost_usd": 0.0
+  },
+  "budget_exceeded": {
+    "requirements_text": "Requirement: Massive generation exceeding per-run container cap.",
+    "instruction_text": "Generate 500 variations of landing page copy.",
+    "data_quality": "high",
+    "data_value": "medium",
+    "requested_tools": ["web_search"],
+    "estimated_cost_usd": 0.25
+  }
+}

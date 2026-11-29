@@ -149,3 +149,77 @@ class KeyContainerScope(Base):
     granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     api_key: Mapped["APIKey"] = relationship(back_populates="scopes")
+
+
+class ModelContainer(Base):
+    """Phase 3: Boxed execution environment for a single local or cloud AI model."""
+    __tablename__ = "model_containers"
+
+    id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    template_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    # Model binding
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)  # ollama | mock | openai | gemini | anthropic
+    model_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    is_local: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    api_key_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("api_keys.id", ondelete="SET NULL"), nullable=True)
+
+    # Boxed model parameters
+    temperature: Mapped[float] = mapped_column(Float, default=0.3, nullable=False)
+    max_tokens: Mapped[int] = mapped_column(Integer, default=2000, nullable=False)
+    timeout_seconds: Mapped[int] = mapped_column(Integer, default=60, nullable=False)
+
+    # Tool firewall & data scope (JSON lists)
+    allowed_tools_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    denied_tools_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    privacy_level: Mapped[str] = mapped_column(String(32), default="full_private", nullable=False)  # full_private | public_only
+    redaction_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    # Budget & container mode
+    max_cost_usd_per_run: Mapped[float] = mapped_column(Float, default=0.05, nullable=False)
+    container_mode: Mapped[str] = mapped_column(String(32), default="strict_manual", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+    instructions: Mapped[list["ContainerInstruction"]] = relationship(back_populates="container", cascade="all, delete-orphan")
+
+
+class ContainerInstruction(Base):
+    """Phase 3: User Control Plane queue — requires user study & explicit approval before execution."""
+    __tablename__ = "container_instructions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    container_id: Mapped[str] = mapped_column(String(120), ForeignKey("model_containers.id", ondelete="CASCADE"), index=True, nullable=False)
+
+    # Requirements & data classification
+    requirements_text: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_instruction: Mapped[str] = mapped_column(Text, nullable=False)
+    sanitized_instruction: Mapped[str] = mapped_column(Text, nullable=False)
+    redactions_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    # Data quantity, quality, and value -> drives container mode recommendation
+    data_quantity_chars: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    data_quality: Mapped[str] = mapped_column(String(16), default="medium", nullable=False)  # low | medium | high
+    data_value: Mapped[str] = mapped_column(String(16), default="medium", nullable=False)  # low | medium | high | critical
+    recommended_mode: Mapped[str] = mapped_column(String(32), default="strict_manual", nullable=False)
+
+    # Requested tools & cost estimate
+    requested_tools_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    estimated_cost_usd: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+
+    # Approval & execution state
+    status: Mapped[str] = mapped_column(String(32), default="PENDING_APPROVAL", nullable=False)
+    studied_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    reviewer_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    output_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    container: Mapped["ModelContainer"] = relationship(back_populates="instructions")
+

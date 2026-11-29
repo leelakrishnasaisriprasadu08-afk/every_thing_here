@@ -77,8 +77,15 @@
 
 ### Step 9: Phase 3 Discussion — Boxed Model Containers & User Control Plane
 - **Discussed:**
-  - Designing `MODEL_CONTAINERS` (boxed parameters: model params, tool firewall, privacy scope, redaction rules, budget caps, timeout) and `CONTAINER_INSTRUCTIONS` (User Control Plane approval queue: `PENDING_APPROVAL` → `APPROVED`/`EDITED`/`REJECTED` → `RUNNING` → `COMPLETED`).
-  - Connecting Phase 3 containers to Phase 2's `KEY_CONTAINER_SCOPES` and `jit_proxy_infer()` so containers never touch raw API keys.
-  - Pre-flight PII/secret redaction before cloud container execution.
+  - Designing `MODEL_CONTAINERS` (boxed parameters: model params, tool firewall, privacy scope, redaction rules, budget caps, timeout) and `CONTAINER_INSTRUCTIONS` (User Control Plane approval queue).
+  - User locked 4 decisions:
+    1. **Requirement-Driven Study & Approval:** Users must study the requirements + sanitized review card (`studied_confirmed=True`), mark approved/rejected, and submit before execution.
+    2. **Dynamic Container Modes:** Container mode (`strict_manual`, `staged_review`, `batch_group`, `auto_monitored`) adapts automatically to `data_quantity`, `data_quality`, and `data_value`.
+    3. **Starter Templates:** Include 4 pre-built templates (`private_code_assistant`, `creative_cloud_writer`, `research_analyst`, `local_image_generator`).
+    4. **v1 Isolation:** In-process Python Async Sandbox + Tool Firewall (zero Docker dependency for local-first devs).
 - **Executed:**
-  - Updated `STEPS.md` with Phase 3 discussion items; awaiting user confirmation on Phase 3 decisions before coding `backend/app/containers/`.
+  - Added `ModelContainer` and `ContainerInstruction` ORM tables in `backend/app/db/models.py`.
+  - Built `backend/app/containers/` (`templates.py`, `redactor.py`, `schemas.py`, `service.py`, `router.py`) and registered `/containers/*` in `backend/app/main.py`.
+  - Added Phase 3 datasets in `tesing_data/` (`containers.json`, `requirements_tasks.json`).
+  - Added `backend/tests/test_phase3_containers.py` and ran `.\.venv\Scripts\pytest.exe -v tests/` → **10/10 passed** (Phases 1, 2, and 3).
+  - Updated `README.md` & `STEPS.md`, and pushed to `origin/main`.

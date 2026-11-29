@@ -1,0 +1,46 @@
+{
+  "valid_containers": [
+    {
+      "container_id": "ctr-local-coder-01",
+      "display_name": "Local Private Coder",
+      "template_name": "private_code_assistant",
+      "provider": "ollama",
+      "model_name": "deepseek-coder-local",
+      "is_local": true,
+      "temperature": 0.2,
+      "max_tokens": 4000,
+      "timeout_seconds": 90,
+      "allowed_tools": ["filesystem_read", "linter"],
+      "denied_tools": ["web_search", "shell_exec"],
+      "privacy_level": "full_private",
+      "redaction_enabled": true,
+      "max_cost_usd_per_run": 0.0
+    },
+    {
+      "container_id": "ctr-mock-writer-01",
+      "display_name": "Cloud Mock Writer",
+      "template_name": "creative_cloud_writer",
+      "provider": "mock",
+      "model_name": "mock-gpt4o",
+      "is_local": false,
+      "temperature": 0.85,
+      "max_tokens": 2000,
+      "timeout_seconds": 60,
+      "allowed_tools": ["web_search"],
+      "denied_tools": ["filesystem_read", "shell_exec"],
+      "privacy_level": "public_only",
+      "redaction_enabled": true,
+      "max_cost_usd_per_run": 0.05
+    }
+  ],
+  "invalid_private_cloud_container": {
+    "container_id": "ctr-bad-private-cloud",
+    "display_name": "Invalid Private Cloud",
+    "provider": "openai",
+    "model_name": "gpt-4o",
+    "is_local": false,
+    "privacy_level": "full_private",
+    "allowed_tools": ["web_search"],
+    "denied_tools": []
+  }
+}

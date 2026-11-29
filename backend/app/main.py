@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app.auth.router import router as auth_router
+from app.containers.router import router as containers_router
 from app.core.config import settings
 from app.core.rate_limit import rate_limiter
 from app.db.database import init_db
@@ -77,3 +78,4 @@ def honeypot_trap(request: Request):
 
 app.include_router(auth_router)
 app.include_router(vault_router)
+app.include_router(containers_router)
