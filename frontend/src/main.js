@@ -772,7 +772,10 @@ function renderModelIslands() {
                 </div>
               </div>
               <div class="mc-table" aria-hidden="true">
-                ${mcCube('mc-monitor-cube')}
+                <div class="mc-desk-props">
+                  ${mcCube('mc-monitor-cube')}
+                  ${mcCube('mc-mug-cube')}
+                </div>
                 ${mcCube('mc-table-top-cube')}
                 <div class="mc-table-legs">
                   ${mcCube('mc-table-leg-cube')}
@@ -787,6 +790,9 @@ function renderModelIslands() {
     : '<div class="ws-note" style="color:#fff">No 3D blocky models on the island yet — add one above!</div>';
 
   grid.innerHTML = `<div class="voxel-viewport">
+    <div class="mc-sunset-sun" aria-hidden="true"></div>
+    <div class="mc-cloud c1" aria-hidden="true"></div>
+    <div class="mc-cloud c2" aria-hidden="true"></div>
     <div class="voxel-island-stage">
       <div class="voxel-platform-top">${stationsHtml}</div>
       <div class="voxel-layer-dirt"></div>
