@@ -538,3 +538,40 @@ def get_current_user_and_session(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found.")
 
     return user, session
+
+
+def delete_user_account_gdpr(
+    db: Session,
+    user: User,
+    password: str,
+    totp_code: str,
+    ip_address: str,
+) -> None:
+    """Permanently delete a user and all owned data, and zero their RAM Vault key."""
+    if not verify_password(password, user.password_hash):
+        write_audit_log(db, "account_delete_failed_password", ip_address, user_id=user.id)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid password.")
+
+    if not user.mfa or not user.mfa.is_enabled or not _verify_totp_with_replay_guard(db, user.mfa, totp_code):
+        write_audit_log(db, "account_delete_failed_mfa", ip_address, user_id=user.id)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid or replayed TOTP code.")
+
+    from app.db.models import (
+        BusMessage,
+        CostLedger,
+        MergedPackage,
+        ModelContainer,
+        OrchestratedWork,
+        VerifierReport,
+        WorkGroup,
+    )
+    from app.vault.service import vault_ram_store
+
+    vault_ram_store.lock_user_vault(user.id)
+    uid = user.id
+    for model_cls in (BusMessage, WorkGroup, MergedPackage, OrchestratedWork, VerifierReport, CostLedger, ModelContainer):
+        db.query(model_cls).filter(model_cls.user_id == uid).delete()
+
+    db.delete(user)
+    db.commit()
+    write_audit_log(db, "account_deleted_gdpr", ip_address, user_id=None, metadata={"deleted_user_id": uid})

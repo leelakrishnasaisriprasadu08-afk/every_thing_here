@@ -54,12 +54,51 @@ async def security_perimeter_middleware(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
     return response
 
 
 @app.get("/health", tags=["System"])
 def health_check():
     return {"status": "ok", "mode": "local-first", "host": settings.HOST}
+
+
+@app.get("/system/security-audit", tags=["Phase 10: Hardening & Audit"])
+def system_security_audit(request: Request):
+    """Return non-sensitive security posture & hardening status."""
+    from app.auth.service import get_current_user_and_session
+    from app.db.database import SessionLocal
+    from app.db.models import AuditLog, VerifierReport
+    from app.vault.service import vault_ram_store
+
+    auth_header = request.headers.get("authorization", "")
+    if not auth_header.lower().startswith("bearer "):
+        return JSONResponse(status_code=401, content={"detail": "Authentication required for security audit."})
+
+    with SessionLocal() as db:
+        # Validate token via dependency helper
+        from fastapi.security import HTTPAuthorizationCredentials
+        creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=auth_header.split(" ", 1)[1])
+        user, _ = get_current_user_and_session(
+            request=request,
+            credentials=creds,
+            x_device_fingerprint=request.headers.get("x-device-fingerprint"),
+            db=db,
+        )
+        audit_count = db.query(AuditLog).filter(AuditLog.user_id == user.id).count()
+        blocked_count = db.query(VerifierReport).filter(VerifierReport.user_id == user.id, VerifierReport.verdict == "BLOCK").count()
+        return {
+            "host_binding": settings.HOST,
+            "local_only": settings.HOST == "127.0.0.1",
+            "max_payload_bytes": settings.MAX_PAYLOAD_BYTES,
+            "argon2_memory_kb": settings.ARGON2_MEMORY_COST_KB,
+            "vault_unlocked_in_ram": user.id in vault_ram_store._keys,
+            "user_audit_events": audit_count,
+            "verifier_blocked_outputs": blocked_count,
+            "gdpr_account_delete_supported": True,
+        }
 
 
 @app.get("/.well-known/security.txt", response_class=PlainTextResponse, tags=["System"])

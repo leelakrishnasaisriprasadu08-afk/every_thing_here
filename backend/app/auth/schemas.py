@@ -78,3 +78,8 @@ class ApproveDeviceRequest(BaseModel):
 class RefreshRequest(BaseModel):
     refresh_token: str
     device_fingerprint: str = Field(min_length=8, max_length=256)
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(min_length=12, max_length=128)
+    totp_code: str = Field(pattern=r"^\d{6}$")

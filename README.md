@@ -48,7 +48,8 @@ every_thing_here/
 │       ├── test_phase5_models_hub.py
 │       ├── test_phase6_orchestrator_and_backup.py
 │       ├── test_phase7_workgroups.py
-│       └── test_phase8_merger.py
+│       ├── test_phase8_merger.py
+│       └── test_phase10_hardening.py
 └── tesing_data/                 # Structured test datasets for automated & manual runs
     ├── users.json
     ├── api_keys.json
@@ -108,4 +109,4 @@ Interactive API docs are available locally at `http://127.0.0.1:8000/docs` and t
 - [x] **Phase 7:** Work Groups & Controlled Message Bus (Pub/Sub Contracts, Bus Poisoning Defense, Parallel Runs)
 - [x] **Phase 8:** Merge Brain & Output Packaging (Conflict Resolution, Quality Gate, Final Verifier)
 - [x] **Phase 9:** User Control Plane UI (Vite Dark-Lime Console, Cost Graph, Study-Approve, Compared Path)
-- [ ] **Phase 10:** Hardening, Audit & Launch *(Next)*
+- [x] **Phase 10:** Hardening, Audit & Launch (CSP/Security Headers, `/system/security-audit`, GDPR Cascade Delete `DELETE /auth/account`)

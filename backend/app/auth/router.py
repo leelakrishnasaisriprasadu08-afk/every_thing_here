@@ -116,3 +116,17 @@ def logout(
     vault_ram_store.lock_user_vault(user.id)
     service.write_audit_log(db, "logout", _client_ip(request), user_id=user.id)
     return {"message": "Logged out and Vault locked."}
+
+
+@router.delete("/account")
+def delete_account(
+    payload: schemas.DeleteAccountRequest,
+    request: Request,
+    auth: tuple[User, UserSession] = Depends(service.get_current_user_and_session),
+    db: Session = Depends(get_db),
+):
+    """GDPR / User Sovereignty: permanently delete account and all associated data."""
+    user, _ = auth
+    rate_limiter.check("auth", _client_ip(request))
+    service.delete_user_account_gdpr(db, user, payload.password, payload.totp_code, _client_ip(request))
+    return {"message": "Account and all associated data permanently deleted."}
