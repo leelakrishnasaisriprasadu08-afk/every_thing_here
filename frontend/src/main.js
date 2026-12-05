@@ -721,7 +721,7 @@ document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
   showToast('Chat history cleared.');
 });
 
-// 11d. Execution Workspace — Minecraft-Style Voxel Floating Island (Blocky Humans + Tables)
+// 11d. Execution Workspace — 3D Minecraft-Style Voxel Floating Island (Blocky Humans + Tables)
 const islandModels = [
   { id: 'isl-1', name: 'llama3.2', scope: 'Local' },
   { id: 'isl-2', name: 'deepseek-coder', scope: 'Local' },
@@ -730,15 +730,19 @@ const islandModels = [
 ];
 
 const mcPalettes = [
-  { skin: '#e5b887', hair: '#3d2817', shirt: '#38b6ff', pants: '#2d3e73' },
-  { skin: '#c68642', hair: '#1d1d1d', shirt: '#7ed957', pants: '#2b3d2c' },
-  { skin: '#f1c27d', hair: '#8c3b1b', shirt: '#ffe776', pants: '#3b3355' },
-  { skin: '#8d5524', hair: '#141414', shirt: '#ff8fb1', pants: '#2c2c38' },
+  { skin: '#e5b887', skinDark: '#c49360', hair: '#3d2817', shirt: '#38b6ff', shirtDark: '#2188c7', pants: '#2d3e73', pantsDark: '#1c284d' },
+  { skin: '#c68642', skinDark: '#9e652a', hair: '#1d1d1d', shirt: '#7ed957', shirtDark: '#56a636', pants: '#2b3d2c', pantsDark: '#1a281b' },
+  { skin: '#f1c27d', skinDark: '#cca05b', hair: '#8c3b1b', shirt: '#ffe776', shirtDark: '#cbb145', pants: '#3b3355', pantsDark: '#251f38' },
+  { skin: '#8d5524', skinDark: '#6b3e17', hair: '#141414', shirt: '#ff8fb1', shirtDark: '#cc6081', pants: '#2c2c38', pantsDark: '#1b1b24' },
 ];
 
 const humorIdle = ['☕ Sipping tokens...', '🧘 Meditating on weights...', '🛋️ Chilling on grass block...'];
-const humorWork = ['🔥 Typing at 9000 WPM!', '⚡ Overclocking blocks!', '🧠 Crafting clean code...'];
+const humorWork = ['🔥 Typing at 9000 WPM!', '⚡ Overclocking 3D blocks!', '🧠 Crafting clean code...'];
 const humorDone = ['😎 Nailed it! 100/100', '🎉 Clean build! GG!', '✅ Zero leaks, zero bugs!'];
+
+function mcCube(cls) {
+  return `<div class="mc-cube ${cls}"><div class="mc-face front"></div><div class="mc-face top"></div><div class="mc-face right"></div></div>`;
+}
 
 function renderModelIslands() {
   const grid = document.getElementById('modelIslandsGrid');
@@ -748,7 +752,7 @@ function renderModelIslands() {
     ? islandModels
         .map((m, idx) => {
           const pal = mcPalettes[idx % mcPalettes.length];
-          const styleVars = `--mc-skin:${pal.skin};--mc-hair:${pal.hair};--mc-shirt:${pal.shirt};--mc-pants:${pal.pants}`;
+          const styleVars = `--mc-skin:${pal.skin};--mc-skin-dark:${pal.skinDark};--mc-hair:${pal.hair};--mc-shirt:${pal.shirt};--mc-shirt-dark:${pal.shirtDark};--mc-pants:${pal.pants};--mc-pants-dark:${pal.pantsDark}`;
           return `<div class="mc-station" data-island-id="${escapeHtml(m.id)}" data-state="idle" style="${styleVars}">
             <div class="mc-nametag">
               <span>${escapeHtml(m.name)} · ${escapeHtml(m.scope)}</span>
@@ -756,23 +760,23 @@ function renderModelIslands() {
             </div>
             <div class="mc-scene">
               <div class="mc-human" aria-hidden="true">
-                <div class="mc-head"></div>
+                ${mcCube('mc-head-cube')}
                 <div class="mc-torso-row">
-                  <div class="mc-arm left"></div>
-                  <div class="mc-torso"></div>
-                  <div class="mc-arm right"></div>
+                  ${mcCube('mc-arm-cube left')}
+                  ${mcCube('mc-torso-cube')}
+                  ${mcCube('mc-arm-cube right')}
                 </div>
                 <div class="mc-legs">
-                  <div class="mc-leg"></div>
-                  <div class="mc-leg"></div>
+                  ${mcCube('mc-leg-cube')}
+                  ${mcCube('mc-leg-cube')}
                 </div>
               </div>
               <div class="mc-table" aria-hidden="true">
-                <div class="mc-monitor"></div>
-                <div class="mc-table-top"></div>
+                ${mcCube('mc-monitor-cube')}
+                ${mcCube('mc-table-top-cube')}
                 <div class="mc-table-legs">
-                  <div class="mc-table-leg"></div>
-                  <div class="mc-table-leg"></div>
+                  ${mcCube('mc-table-leg-cube')}
+                  ${mcCube('mc-table-leg-cube')}
                 </div>
               </div>
             </div>
@@ -780,14 +784,17 @@ function renderModelIslands() {
           </div>`;
         })
         .join('')
-    : '<div class="ws-note" style="color:#fff">No blocky models on the island yet — add one above!</div>';
+    : '<div class="ws-note" style="color:#fff">No 3D blocky models on the island yet — add one above!</div>';
 
-  grid.innerHTML = `<div class="voxel-island-stage">
-    <div class="voxel-platform-top">${stationsHtml}</div>
-    <div class="voxel-layer-dirt"></div>
-    <div class="voxel-layer-stone-a"></div>
-    <div class="voxel-layer-stone-b"></div>
-    <div class="voxel-layer-tip"></div>
+  grid.innerHTML = `<div class="voxel-viewport">
+    <div class="voxel-island-stage">
+      <div class="voxel-platform-top">${stationsHtml}</div>
+      <div class="voxel-layer-dirt"></div>
+      <div class="voxel-layer-stone-a"></div>
+      <div class="voxel-layer-stone-b"></div>
+      <div class="voxel-layer-tip"></div>
+      <div class="voxel-shadow"></div>
+    </div>
   </div>`;
 
   grid.querySelectorAll('[data-rm-island]').forEach((btn) => {
@@ -814,7 +821,7 @@ document.getElementById('addIslandModelForm')?.addEventListener('submit', (e) =>
   islandModels.push({ id: `isl-${Date.now()}`, name, scope });
   e.target.reset();
   renderModelIslands();
-  showToast(`Placed ${name} at a new blocky table (${islandModels.length}/12).`);
+  showToast(`Placed ${name} at a 3D blocky table (${islandModels.length}/12).`);
 });
 
 document.querySelectorAll('.preset-btn').forEach((btn) => {
@@ -825,21 +832,23 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
 
 document.getElementById('runExecWorkspaceBtn')?.addEventListener('click', () => {
   if (islandModels.length === 0) {
-    showToast('Add at least 1 model to the floating island first!');
+    showToast('Add at least 1 model to the 3D floating island first!');
     return;
   }
   const goal = document.getElementById('execGoalInput').value.trim() || 'Untitled Work';
   const consoleEl = document.getElementById('execConsole');
   const stations = Array.from(document.querySelectorAll('.mc-station'));
 
-  consoleEl.textContent = `[00:00] Launching ${stations.length} blocky workers on the floating island for: "${goal}"\n[00:00] RAM Guard: Local slots bounded, Cloud parallel enabled.\n`;
+  consoleEl.textContent = `[00:00] Launching ${stations.length} 3D blocky workers on the floating island for: "${goal}"\n[00:00] RAM Guard: Local slots bounded, Cloud parallel enabled.\n`;
   stations.forEach((s, idx) => {
-    s.setAttribute('data-state', 'working');
-    s.querySelector('.mc-bubble').textContent = humorWork[idx % humorWork.length];
+    setTimeout(() => {
+      s.setAttribute('data-state', 'working');
+      s.querySelector('.mc-bubble').textContent = humorWork[idx % humorWork.length];
+    }, idx * 90);
   });
 
   stations.forEach((s, idx) => {
-    const delay = 600 + idx * 450;
+    const delay = 750 + idx * 450;
     setTimeout(() => {
       s.setAttribute('data-state', 'done');
       s.querySelector('.mc-bubble').textContent = humorDone[idx % humorDone.length];
@@ -847,9 +856,9 @@ document.getElementById('runExecWorkspaceBtn')?.addEventListener('click', () => 
       consoleEl.textContent += `[+${(delay / 1000).toFixed(2)}s] ${tag}: ${s.querySelector('.mc-bubble').textContent}\n`;
       consoleEl.scrollTop = consoleEl.scrollHeight;
       if (idx === stations.length - 1) {
-        consoleEl.textContent += `[DONE] All ${stations.length} blocky workers finished & Verifier-signed.\n`;
+        consoleEl.textContent += `[DONE] All ${stations.length} 3D blocky workers finished & Verifier-signed.\n`;
         consoleEl.scrollTop = consoleEl.scrollHeight;
-        showToast('All blocky workers finished!');
+        showToast('All 3D blocky workers finished!');
       }
     }, delay);
   });
