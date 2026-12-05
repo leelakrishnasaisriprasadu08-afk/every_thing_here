@@ -737,10 +737,10 @@ const workspaceWorks = [
 let activeWorkId = 'work-1';
 
 const mcPalettes = [
-  { skin: '#e5b887', skinDark: '#c49360', hair: '#3d2817', shirt: '#38b6ff', shirtDark: '#2188c7', pants: '#2d3e73', pantsDark: '#1c284d' },
-  { skin: '#c68642', skinDark: '#9e652a', hair: '#1d1d1d', shirt: '#7ed957', shirtDark: '#56a636', pants: '#2b3d2c', pantsDark: '#1a281b' },
-  { skin: '#f1c27d', skinDark: '#cca05b', hair: '#8c3b1b', shirt: '#ffe776', shirtDark: '#cbb145', pants: '#3b3355', pantsDark: '#251f38' },
-  { skin: '#8d5524', skinDark: '#6b3e17', hair: '#141414', shirt: '#ff8fb1', shirtDark: '#cc6081', pants: '#2c2c38', pantsDark: '#1b1b24' },
+  { skin: '#e5b887', skinDark: '#c49360', hair: '#3d2817', eye: '#2b59c3', shirt: '#38b6ff', shirtDark: '#2188c7', pants: '#2d3e73', pantsDark: '#1c284d' },
+  { skin: '#c68642', skinDark: '#9e652a', hair: '#1d1d1d', eye: '#2f7d44', shirt: '#7ed957', shirtDark: '#56a636', pants: '#2b3d2c', pantsDark: '#1a281b' },
+  { skin: '#f1c27d', skinDark: '#cca05b', hair: '#8c3b1b', eye: '#1f6feb', shirt: '#ffe776', shirtDark: '#cbb145', pants: '#3b3355', pantsDark: '#251f38' },
+  { skin: '#8d5524', skinDark: '#6b3e17', hair: '#141414', eye: '#52b788', shirt: '#ff8fb1', shirtDark: '#cc6081', pants: '#2c2c38', pantsDark: '#1b1b24' },
 ];
 
 const cornerLabels = ['NW Corner', 'NE Corner', 'SW Corner', 'SE Corner'];
@@ -748,8 +748,50 @@ const humorIdle = ['☕ Sipping tokens...', '🧘 Thinking in chair...', '🪑 C
 const humorWork = ['🔥 Typing at 9000 WPM!', '⚡ Crafting logic...', '🧠 Syncing blocks!', '💻 Solving corner task!'];
 const humorDone = ['😎 Nailed it! 100/100', '🎉 Step complete! GG!', '✅ Clean & verified!', '🚀 Next land ready!'];
 
-function mcCube(cls) {
-  return `<div class="mc-cube ${cls}"><div class="mc-face front"></div><div class="mc-face top"></div><div class="mc-face right"></div></div>`;
+function mcCube(cls, frontInner = '') {
+  return `<div class="mc-cube ${cls}"><div class="mc-face front">${frontInner}</div><div class="mc-face top"></div><div class="mc-face right"></div></div>`;
+}
+
+function mcHeadPixelSvg(pal) {
+  return `<svg class="mc-pixel-svg" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+    <rect width="8" height="8" fill="${pal.skin}"/>
+    <rect x="0" y="0" width="8" height="2" fill="${pal.hair}"/>
+    <rect x="0" y="2" width="1" height="2" fill="${pal.hair}"/>
+    <rect x="7" y="2" width="1" height="2" fill="${pal.hair}"/>
+    <rect x="1" y="1" width="2" height="1" fill="${pal.skinDark}" opacity="0.25"/>
+    <rect x="1" y="3" width="2" height="1" fill="#ffffff"/>
+    <rect x="2" y="3" width="1" height="1" fill="${pal.eye}"/>
+    <rect x="5" y="3" width="2" height="1" fill="#ffffff"/>
+    <rect x="5" y="3" width="1" height="1" fill="${pal.eye}"/>
+    <rect x="3" y="4" width="2" height="1" fill="${pal.skinDark}"/>
+    <rect x="3" y="6" width="2" height="1" fill="#9c5439"/>
+    <rect x="2" y="7" width="4" height="1" fill="${pal.skinDark}" opacity="0.45"/>
+  </svg>`;
+}
+
+function mcTorsoPixelSvg(pal) {
+  return `<svg class="mc-pixel-svg" viewBox="0 0 8 10" shape-rendering="crispEdges" aria-hidden="true">
+    <rect width="8" height="10" fill="${pal.shirt}"/>
+    <rect x="3" y="0" width="2" height="1" fill="${pal.skin}"/>
+    <rect x="0" y="0" width="1" height="8" fill="${pal.shirtDark}" opacity="0.45"/>
+    <rect x="7" y="0" width="1" height="8" fill="${pal.shirtDark}" opacity="0.55"/>
+    <rect x="3" y="1" width="1" height="7" fill="#ffffff" opacity="0.22"/>
+    <rect x="5" y="3" width="2" height="2" fill="${pal.shirtDark}" opacity="0.65"/>
+    <rect x="0" y="8" width="8" height="1.5" fill="#1e1512"/>
+    <rect x="3" y="8" width="2" height="1.5" fill="#d9dde6"/>
+  </svg>`;
+}
+
+function mcScreenPixelSvg() {
+  return `<svg class="mc-pixel-svg" viewBox="0 0 10 7" shape-rendering="crispEdges" aria-hidden="true">
+    <rect width="10" height="7" fill="#0d131d"/>
+    <rect x="0" y="0" width="10" height="1" fill="#1f2a3d"/>
+    <rect x="1" y="2" width="5" height="1" fill="#78d0cd"/>
+    <rect x="2" y="3" width="6" height="1" fill="#ffe776"/>
+    <rect x="1" y="4" width="4" height="1" fill="#86ca8a"/>
+    <rect x="6" y="4" width="2" height="1" fill="#ff8fb1"/>
+    <rect x="2" y="5" width="3" height="1" fill="#e6edf3"/>
+  </svg>`;
 }
 
 function renderStationHtml(m, cornerIdx, workId) {
@@ -764,6 +806,7 @@ function renderStationHtml(m, cornerIdx, workId) {
       <button type="button" class="island-remove" data-rm-work="${escapeHtml(workId)}" data-rm-island="${escapeHtml(m.id)}" aria-label="Remove model">&times;</button>
     </div>
     <div class="mc-scene">
+      <div class="mc-floor-shadow" aria-hidden="true"></div>
       <div class="mc-seat-rig" aria-hidden="true">
         <div class="mc-chair">
           ${mcCube('mc-chair-back-cube')}
@@ -774,10 +817,10 @@ function renderStationHtml(m, cornerIdx, workId) {
           </div>
         </div>
         <div class="mc-human seated">
-          ${mcCube('mc-head-cube')}
+          ${mcCube('mc-head-cube', mcHeadPixelSvg(pal))}
           <div class="mc-torso-row">
             ${mcCube('mc-arm-cube left')}
-            ${mcCube('mc-torso-cube')}
+            ${mcCube('mc-torso-cube', mcTorsoPixelSvg(pal))}
             ${mcCube('mc-arm-cube right')}
           </div>
           <div class="mc-legs">
@@ -788,7 +831,11 @@ function renderStationHtml(m, cornerIdx, workId) {
       </div>
       <div class="mc-table" aria-hidden="true">
         <div class="mc-desk-props">
-          ${mcCube('mc-monitor-cube')}
+          <div class="mc-monitor-stack">
+            ${mcCube('mc-monitor-cube', mcScreenPixelSvg())}
+            <div class="mc-monitor-stand"></div>
+          </div>
+          ${mcCube('mc-keyboard-cube')}
           ${mcCube('mc-mug-cube')}
         </div>
         ${mcCube('mc-table-top-cube')}

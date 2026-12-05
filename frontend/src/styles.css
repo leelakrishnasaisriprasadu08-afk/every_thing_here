@@ -846,18 +846,33 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 .island-remove:hover { color: #ff8fb1; }
 
 .mc-scene {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: 8px;
-  height: 82px;
+  height: 86px;
+  padding-bottom: 4px;
   transform-style: preserve-3d;
 }
 .mc-station[data-corner="right"] .mc-scene {
   flex-direction: row-reverse;
 }
 
-/* Seated Rig: 3D Blocky Chair + Seated Human */
+/* Grounded Cast Shadow under Chair + Human + Table */
+.mc-floor-shadow {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 112px;
+  height: 16px;
+  transform: translateX(-50%) translateZ(-4px);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(28, 10, 4, 0.58) 0%, rgba(28, 10, 4, 0.28) 52%, transparent 78%);
+  pointer-events: none;
+}
+
+/* Seated Rig: 3D Blocky Chair + Pixel Human */
 .mc-seat-rig {
   position: relative;
   display: flex;
@@ -883,9 +898,9 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   --w: 7px;
   --h: 24px;
   --d: 20px;
-  --c-front: #8f572c;
-  --c-top: #b3733e;
-  --c-right: #693e1d;
+  --c-front: #8b5126;
+  --c-top: #b3713c;
+  --c-right: #633717;
   margin-bottom: -4px;
 }
 
@@ -893,9 +908,9 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   --w: 22px;
   --h: 6px;
   --d: 20px;
-  --c-front: #a46736;
-  --c-top: #c7824a;
-  --c-right: #7b4a22;
+  --c-front: #9e5f30;
+  --c-top: #c78149;
+  --c-right: #73421d;
 }
 
 .mc-chair-legs {
@@ -908,9 +923,9 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   --w: 5px;
   --h: 12px;
   --d: 6px;
-  --c-front: #6e411e;
-  --c-top: #8f572c;
-  --c-right: #4f2c12;
+  --c-front: #683b19;
+  --c-top: #8b5126;
+  --c-right: #47260d;
 }
 
 /* Reusable 3D Voxel Cube */
@@ -919,6 +934,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   width: var(--w);
   height: var(--h);
   transform-style: preserve-3d;
+  image-rendering: pixelated;
 }
 
 .mc-face {
@@ -926,8 +942,17 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   top: 50%;
   left: 50%;
   box-sizing: border-box;
-  border: 1.5px solid rgba(24, 14, 10, 0.48);
+  border: 1px solid rgba(20, 10, 6, 0.55);
   backface-visibility: hidden;
+  image-rendering: pixelated;
+  overflow: hidden;
+}
+
+.mc-pixel-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
 }
 
 .mc-face.front {
@@ -952,7 +977,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   transform: translate(-50%, -50%) rotateY(90deg) translateZ(calc(var(--w) / 2));
 }
 
-/* 3D Blocky Minecraft Human (Sitting Pose in Chair) */
+/* 3D Pixel-Edited Minecraft Human (Sitting Pose in Chair) */
 .mc-human {
   position: relative;
   z-index: 2;
@@ -960,6 +985,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   flex-direction: column;
   align-items: center;
   transform-style: preserve-3d;
+  image-rendering: pixelated;
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -968,33 +994,25 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 .mc-head-cube {
-  --w: 20px;
-  --h: 20px;
-  --d: 20px;
+  --w: 22px;
+  --h: 22px;
+  --d: 22px;
   --c-front: var(--mc-skin, #e5b887);
   --c-top: var(--mc-hair, #3d2817);
   --c-right: var(--mc-skin-dark, #c89662);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.mc-head-cube .front {
+.mc-head-cube .top {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 3px, rgba(0,0,0,0.12) 3px 6px),
+    var(--mc-hair, #3d2817);
+}
+.mc-head-cube .right {
   box-shadow:
-    inset 0 5px 0 var(--mc-hair, #3d2817),
-    inset 0 -3px 0 rgba(120, 62, 34, 0.25);
+    inset 0 6px 0 var(--mc-hair, #3d2817),
+    inset 6px 0 0 var(--mc-hair, #3d2817);
 }
-
-.mc-head-cube .front::before,
-.mc-head-cube .front::after {
-  content: "";
-  position: absolute;
-  top: 8px;
-  width: 4px;
-  height: 4px;
-  background: #1b2a4a;
-  box-shadow: inset 1px 0 0 #ffffff;
-}
-.mc-head-cube .front::before { left: 3px; }
-.mc-head-cube .front::after { right: 3px; }
 
 .mc-torso-row {
   position: relative;
@@ -1012,11 +1030,6 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   --c-top: var(--mc-shirt, #38b6ff);
   --c-right: var(--mc-shirt-dark, #2188c7);
 }
-.mc-torso-cube .front {
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -3px 0 #1f1714;
-}
 
 .mc-arm-cube {
   --w: 6px;
@@ -1031,12 +1044,15 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 .mc-arm-cube .front,
 .mc-arm-cube .right {
-  box-shadow: inset 0 5px 0 var(--mc-shirt, #38b6ff);
+  box-shadow:
+    inset 0 6px 0 var(--mc-shirt, #38b6ff),
+    inset 0 7px 0 rgba(0, 0, 0, 0.25),
+    inset 0 -3px 0 var(--mc-skin-dark, #c89662);
 }
 .mc-arm-cube.left { margin-right: 1px; }
 .mc-arm-cube.right { margin-left: 1px; }
 
-/* Seated Bent Legs resting on chair seat */
+/* Seated Bent Legs + Pixel Sneakers */
 .mc-legs {
   display: flex;
   gap: 2px;
@@ -1047,7 +1063,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 
 .mc-leg-cube {
   --w: 8px;
-  --h: 14px;
+  --h: 15px;
   --d: 9px;
   --c-front: var(--mc-pants, #2d3e73);
   --c-top: var(--mc-pants, #2d3e73);
@@ -1055,11 +1071,17 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 .mc-leg-cube .front,
 .mc-leg-cube .right {
-  box-shadow: inset 0 -4px 0 #171418;
+  background:
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.05) 0 2px, rgba(0,0,0,0.08) 2px 4px),
+    var(--c-front);
+  box-shadow:
+    inset 0 -4px 0 #1c1c24,
+    inset 0 -1.5px 0 #ececec;
 }
 
-/* 3D Blocky Wooden Table + Monitor + Mug */
+/* Real Pixel-Level Wooden Table + Stand + Keyboard + Mug + Cast Shadow */
 .mc-table {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1069,23 +1091,48 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 .mc-desk-props {
   display: flex;
   align-items: flex-end;
-  gap: 4px;
+  gap: 3px;
+  transform-style: preserve-3d;
+}
+
+.mc-monitor-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   transform-style: preserve-3d;
 }
 
 .mc-monitor-cube {
-  --w: 24px;
+  --w: 25px;
   --h: 17px;
-  --d: 8px;
-  --c-front: #141a24;
-  --c-top: #3c4657;
-  --c-right: #262d38;
-  margin-bottom: 1px;
+  --d: 6px;
+  --c-front: #141923;
+  --c-top: #384152;
+  --c-right: #222833;
 }
 
 .mc-monitor-cube .front {
-  box-shadow: inset 0 0 0 2px #78d0cd;
-  transition: box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  padding: 2px;
+  box-shadow: inset 0 0 0 1px #445066, 0 2px 4px rgba(0, 0, 0, 0.55);
+  transition: box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mc-monitor-stand {
+  width: 6px;
+  height: 3px;
+  background: #2f3644;
+  border-left: 1px solid #151921;
+  border-right: 1px solid #151921;
+}
+
+.mc-keyboard-cube {
+  --w: 16px;
+  --h: 2.5px;
+  --d: 7px;
+  --c-front: #2a303b;
+  --c-top: #4e586b;
+  --c-right: #1d2129;
+  margin-bottom: 1px;
 }
 
 .mc-mug-cube {
@@ -1099,28 +1146,51 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 .mc-table-top-cube {
-  --w: 46px;
-  --h: 8px;
+  --w: 48px;
+  --h: 7px;
   --d: 26px;
-  --c-front: #a46f3c;
-  --c-top: #cf9357;
-  --c-right: #7b5028;
+  --c-front: #9c6230;
+  --c-top: #ce9052;
+  --c-right: #72451f;
+  box-shadow: 0 7px 10px rgba(24, 10, 4, 0.52);
+}
+.mc-table-top-cube .top {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 224, 175, 0.14) 0 4px,
+      rgba(72, 36, 12, 0.22) 4px 5px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0 6px,
+      rgba(0, 0, 0, 0.06) 6px 12px
+    ),
+    #ce9052;
+}
+.mc-table-top-cube .front {
+  background:
+    repeating-linear-gradient(90deg, #a86a35 0 6px, #915828 6px 12px);
+  box-shadow: inset 0 2px 0 #df9f5e, inset 0 -2px 0 #5b3314;
 }
 
 .mc-table-legs {
-  width: 38px;
+  width: 40px;
   display: flex;
   justify-content: space-between;
   transform-style: preserve-3d;
 }
 
 .mc-table-leg-cube {
-  --w: 7px;
+  --w: 6px;
   --h: 19px;
-  --d: 7px;
-  --c-front: #7b5028;
-  --c-top: #a46f3c;
-  --c-right: #59381b;
+  --d: 6px;
+  --c-front: #75461e;
+  --c-top: #9c6230;
+  --c-right: #522e11;
+}
+.mc-table-leg-cube .front {
+  box-shadow: inset 0 4px 0 rgba(20, 8, 2, 0.45), inset 0 -2px 0 #3d210b;
 }
 
 .mc-bubble {
