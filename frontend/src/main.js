@@ -816,6 +816,9 @@ function renderCornerChunkHtml(modelsSlice, workId, chunkLabel) {
     <div class="mc-sunset-sun" aria-hidden="true"></div>
     <div class="mc-cloud c1" aria-hidden="true"></div>
     <div class="mc-cloud c2" aria-hidden="true"></div>
+    <div class="mc-cloud c3" aria-hidden="true"></div>
+    <div class="mc-cloud c4" aria-hidden="true"></div>
+    <div class="mc-cloud c5" aria-hidden="true"></div>
     <div class="voxel-island-stage" title="${escapeHtml(chunkLabel)}">
       <div class="voxel-platform-top">${slots.join('')}</div>
       <div class="voxel-layer-dirt"></div>
@@ -866,7 +869,7 @@ function renderModelIslands() {
           <div>
             <span class="work-step-pill">Work #${wIdx + 1} · Step ${wIdx + 1}</span>
             <strong style="margin-left:8px;font-size:15px;">${escapeHtml(work.title)}</strong>
-            <div class="ws-note" style="margin-top:4px;color:#eadfd4;">${work.models.length} seated model(s) across ${chunks.length} 25° 4-corner land(s)</div>
+            <div class="ws-note" style="margin-top:4px;color:#eadfd4;">${work.models.length} seated model(s) across ${chunks.length} 45° 4-corner land(s)</div>
           </div>
           <div class="work-land-actions">
             <button type="button" class="ws-btn-ghost" data-select-work="${escapeHtml(work.id)}" style="padding:0 12px;color:#f5ece3;">${isActive ? '✓ Target Land' : 'Select Target'}</button>

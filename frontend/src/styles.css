@@ -618,36 +618,40 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 
 .mc-cloud {
   position: absolute;
-  height: 16px;
-  background: rgba(255, 238, 215, 0.55);
+  height: 18px;
+  background: rgba(255, 242, 224, 0.72);
   box-shadow:
-    18px -8px 0 0 rgba(255, 238, 215, 0.48),
-    -14px 4px 0 0 rgba(255, 212, 178, 0.42),
-    0 4px 0 0 rgba(235, 150, 120, 0.25);
+    20px -9px 0 0 rgba(255, 245, 230, 0.68),
+    -18px 5px 0 0 rgba(255, 218, 184, 0.56),
+    36px 4px 0 0 rgba(255, 210, 174, 0.5),
+    0 6px 0 0 rgba(232, 138, 108, 0.28);
   pointer-events: none;
   z-index: 0;
   animation: cloud-drift 28s linear infinite;
 }
-.mc-cloud.c1 { top: 30px; left: 8%; width: 64px; animation-duration: 30s; }
-.mc-cloud.c2 { top: 68px; left: 48%; width: 48px; animation-duration: 38s; animation-delay: -12s; }
+.mc-cloud.c1 { top: 24px; left: 6%; width: 72px; animation-duration: 28s; }
+.mc-cloud.c2 { top: 62px; left: 42%; width: 54px; animation-duration: 36s; animation-delay: -11s; }
+.mc-cloud.c3 { top: 112px; left: 74%; width: 62px; animation-duration: 32s; animation-delay: -6s; }
+.mc-cloud.c4 { bottom: 54px; left: 10%; width: 58px; animation-duration: 34s; animation-delay: -18s; opacity: 0.65; }
+.mc-cloud.c5 { bottom: 32px; right: 14%; width: 68px; animation-duration: 40s; animation-delay: -22s; z-index: 3; opacity: 0.58; }
 
-/* Land Flipped 25 Degrees Up */
+/* Land Flipped 45 Degrees Up */
 .voxel-island-stage {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(760px, 100%);
+  width: min(740px, 100%);
   margin: 0 auto;
   transform-style: preserve-3d;
-  transform: rotateX(25deg) rotateY(-8deg);
+  transform: rotateX(45deg) rotateY(-8deg);
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   animation: island-bob-3d 5.2s ease-in-out infinite;
 }
 
 .voxel-viewport:hover .voxel-island-stage {
-  transform: rotateX(22deg) rotateY(-3deg);
+  transform: rotateX(40deg) rotateY(-3deg);
 }
 
 /* Same-Color Land with Differentiated Shades (Top Sunlit Terracotta -> Deep Underside Shadow) */
@@ -1191,8 +1195,8 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 @keyframes island-bob-3d {
-  0%, 100% { transform: rotateX(25deg) rotateY(-8deg) translateY(0px); }
-  50% { transform: rotateX(26deg) rotateY(-6deg) translateY(-7px); }
+  0%, 100% { transform: rotateX(45deg) rotateY(-8deg) translateY(0px); }
+  50% { transform: rotateX(46deg) rotateY(-6deg) translateY(-7px); }
 }
 
 @keyframes shadow-pulse {
