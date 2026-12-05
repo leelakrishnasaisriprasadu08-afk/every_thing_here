@@ -55,16 +55,10 @@
           <span>Blind Vault &amp; Cost Graph</span>
         </button>
         <button type="button" class="side-link" data-page="containers">
-          <span>Boxed Containers</span>
-        </button>
-        <button type="button" class="side-link" data-page="compared">
-          <span>Compared Path &amp; Failover</span>
-        </button>
-        <button type="button" class="side-link" data-page="workgroups">
-          <span>Work Groups &amp; Merge Brain</span>
+          <span>Containers &amp; Groups</span>
         </button>
         <button type="button" class="side-link" data-page="verifier">
-          <span>Verifier &amp; Online Backup</span>
+          <span>Verifier &amp; Backup</span>
         </button>
       </nav>
 
@@ -104,10 +98,11 @@
       <div class="nav-overlay" id="navOverlay" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
         <ul class="overlay-links">
           <li><a href="#home" data-page="home">Home</a></li>
+          <li><a href="#workspace" data-page="workspace">Workspace</a></li>
+          <li><a href="#history" data-page="history">History</a></li>
           <li><a href="#vault" data-page="vault">Blind Vault</a></li>
           <li><a href="#containers" data-page="containers">Containers</a></li>
-          <li><a href="#compared" data-page="compared">Compared Path</a></li>
-          <li><a href="#verifier" data-page="verifier">Verifier &amp; Backup</a></li>
+          <li><a href="#verifier" data-page="verifier">Verifier</a></li>
         </ul>
         <div class="overlay-footer">
           <div class="overlay-bar"></div>
@@ -372,11 +367,11 @@
         </div>
       </section>
 
-      <!-- PAGE 4: BOXED CONTAINERS -->
+      <!-- PAGE 4: CONTAINERS, STUDY GATE, WORK GROUPS & MERGE BRAIN (Merged) -->
       <section class="view-page workspace-page" id="page-containers">
         <div class="ws-container">
-          <h2>Boxed Model Containers &amp; Study-Approve Gate</h2>
-          <p class="ws-sub">Dynamic modes adapt to data quantity, quality &amp; value. Study requirements before execution.</p>
+          <h2>Containers, Work Groups &amp; Merge Brain</h2>
+          <p class="ws-sub">Create boxed containers, study &amp; approve instructions, group teams on the Bus, and merge verified deliverables.</p>
           <div class="ws-grid">
             <div class="ws-card">
               <h3>Create Boxed Container</h3>
@@ -419,37 +414,9 @@
               </form>
               <div id="studyCardBox" class="ws-result"></div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      <!-- PAGE 5: COMPARED PATH & FAILOVER -->
-      <section class="view-page workspace-page" id="page-compared">
-        <div class="ws-container">
-          <h2>Compared Path &amp; 12-Model Failover</h2>
-          <p class="ws-sub">Define &amp; confirm Expected Output before models run, then compare what we thought vs. what we got.</p>
-          <div class="ws-card">
-            <form id="planWorkForm" class="ws-form">
-              <input id="workTitle" type="text" class="ws-input" placeholder="Work Title (e.g. Launch Summary)" required />
-              <input id="workContainers" type="text" class="ws-input" placeholder="Assigned Container IDs (comma-sep, max 12)" required />
-              <textarea id="workExpected" class="ws-input ws-textarea" placeholder="Expected Output Summary..." required></textarea>
-              <input id="workKeywords" type="text" class="ws-input" placeholder="Required Keywords (comma-sep, e.g. Local, Completed)" />
-              <textarea id="workPrompt" class="ws-input ws-textarea" placeholder="Step 1 Prompt..." required></textarea>
-              <button type="submit" class="ws-btn-primary">Step 1: Define Expected Output</button>
-            </form>
-            <div id="comparedBox" class="ws-result"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- PAGE 6: WORK GROUPS & MERGE BRAIN -->
-      <section class="view-page workspace-page" id="page-workgroups">
-        <div class="ws-container">
-          <h2>Work Groups, RAM Guard &amp; Merge Brain</h2>
-          <p class="ws-sub">Create Pub/Sub Work Groups, run tasks with RAM-aware scheduling, and assemble verified packages.</p>
-          <div class="ws-grid">
             <div class="ws-card">
-              <h3>Create Work Group</h3>
+              <h3>Create Work Group (Pub/Sub)</h3>
               <form id="createGroupForm" class="ws-form">
                 <input id="wgId" type="text" class="ws-input" placeholder="Group ID (e.g. grp-writing)" required />
                 <select id="wgType" class="ws-input">
@@ -466,6 +433,7 @@
                 <button type="submit" class="ws-btn-primary">Create Work Group</button>
               </form>
             </div>
+
             <div class="ws-card">
               <h3>Merge Brain Assemble</h3>
               <form id="mergeAssembleForm" class="ws-form">
@@ -521,13 +489,24 @@
         </div>
       </section>
 
-      <!-- PAGE 9: EXECUTION WORKSPACE -->
+      <!-- PAGE 9: EXECUTION WORKSPACE (Model Islands + Compared Path + Failover) -->
       <section class="view-page workspace-page" id="page-workspace">
         <div class="ws-container">
-          <h2>Execution Workspace</h2>
-          <p class="ws-sub">Multi-container live execution monitor — parallel model lanes, progress, and merged deliverable.</p>
+          <h2>Execution Workspace · Model Islands</h2>
+          <p class="ws-sub">Add up to 12 models, watch each model work on its own animated island with name tags, and verify Expected vs. Actual output.</p>
+
+          <!-- Add Model + Goal Bar -->
           <div class="ws-card" style="margin-bottom:18px;">
-            <div class="ws-row" style="grid-template-columns: 1fr auto;">
+            <form id="addIslandModelForm" class="ws-row" style="grid-template-columns: 1fr auto auto;">
+              <input id="islandModelName" type="text" class="ws-input" placeholder="Enter model name (e.g. llama3.2, gpt-4o, gemini-2.0-flash)" required />
+              <select id="islandModelScope" class="ws-input" style="width:140px;">
+                <option value="Local">Local (Private)</option>
+                <option value="Cloud">Cloud (Proxy)</option>
+              </select>
+              <button type="submit" class="ws-btn-outline">+ Add Model Island</button>
+            </form>
+
+            <div class="ws-row" style="grid-template-columns: 1fr auto; margin-top:4px;">
               <input id="execGoalInput" type="text" class="ws-input" value="Build SaaS Landing Page + FastAPI Auth + Security Docs" placeholder="Describe work goal to execute..." />
               <button type="button" class="ws-btn-primary" id="runExecWorkspaceBtn" style="padding:0 24px;">Execute Work</button>
             </div>
@@ -538,32 +517,28 @@
             </div>
           </div>
 
-          <div class="exec-lanes" id="execLanes">
-            <div class="ws-card lane-card" data-lane="0">
-              <div class="lane-head"><strong>LLaMA-3.2 (Local)</strong><span class="lane-status">IDLE</span></div>
-              <div class="graph-track"><div class="graph-fill lane-bar" style="width:0%"></div></div>
-              <div class="ws-note lane-msg">Waiting for goal...</div>
-            </div>
-            <div class="ws-card lane-card" data-lane="1">
-              <div class="lane-head"><strong>DeepSeek Coder (Local)</strong><span class="lane-status">IDLE</span></div>
-              <div class="graph-track"><div class="graph-fill lane-bar" style="width:0%"></div></div>
-              <div class="ws-note lane-msg">Waiting for goal...</div>
-            </div>
-            <div class="ws-card lane-card" data-lane="2">
-              <div class="lane-head"><strong>Gemini Flash (Cloud)</strong><span class="lane-status">IDLE</span></div>
-              <div class="graph-track"><div class="graph-fill lane-bar" style="width:0%"></div></div>
-              <div class="ws-note lane-msg">Waiting for goal...</div>
-            </div>
-            <div class="ws-card lane-card" data-lane="3">
-              <div class="lane-head"><strong>Phase 4 AST Verifier</strong><span class="lane-status">IDLE</span></div>
-              <div class="graph-track"><div class="graph-fill lane-bar" style="width:0%"></div></div>
-              <div class="ws-note lane-msg">Waiting for outputs...</div>
-            </div>
-          </div>
+          <!-- Dynamic Model Islands Grid -->
+          <div class="islands-grid" id="modelIslandsGrid"></div>
 
-          <div class="ws-card" style="margin-top:18px;">
-            <h3>Live Execution Stream</h3>
-            <pre class="exec-console" id="execConsole">Ready. Click "Execute Work" to run parallel container lanes.</pre>
+          <!-- Compared Path + Live Execution Stream -->
+          <div class="ws-grid" style="margin-top:18px;">
+            <div class="ws-card">
+              <h3>Compared Path &amp; 12-Model Failover</h3>
+              <form id="planWorkForm" class="ws-form">
+                <input id="workTitle" type="text" class="ws-input" placeholder="Work Title (e.g. Launch Summary)" required />
+                <input id="workContainers" type="text" class="ws-input" placeholder="Assigned Container IDs (comma-sep, max 12)" required />
+                <textarea id="workExpected" class="ws-input ws-textarea" placeholder="Expected Output Summary..." required></textarea>
+                <input id="workKeywords" type="text" class="ws-input" placeholder="Required Keywords (comma-sep, e.g. Local, Completed)" />
+                <textarea id="workPrompt" class="ws-input ws-textarea" placeholder="Step 1 Prompt..." required></textarea>
+                <button type="submit" class="ws-btn-outline">Define Expected &amp; Verify</button>
+              </form>
+              <div id="comparedBox" class="ws-result"></div>
+            </div>
+
+            <div class="ws-card">
+              <h3>Live Execution Stream</h3>
+              <pre class="exec-console" id="execConsole">Ready. Add your models above and click "Execute Work" to watch the islands go!</pre>
+            </div>
           </div>
         </div>
       </section>

@@ -721,7 +721,62 @@ document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
   showToast('Chat history cleared.');
 });
 
-// 11d. Execution Workspace Page
+// 11d. Execution Workspace — Dynamic Model Islands (Top Name Tags + Humor Animations)
+const islandModels = [
+  { id: 'isl-1', name: 'llama3.2', scope: 'Local' },
+  { id: 'isl-2', name: 'deepseek-coder', scope: 'Local' },
+  { id: 'isl-3', name: 'gemini-2.0-flash', scope: 'Cloud' },
+  { id: 'isl-4', name: 'ast-verifier', scope: 'Local' },
+];
+
+const humorIdle = ['☕ Sipping tokens...', '🧘 Meditating on weights...', '🛋️ Chilling in sandbox...'];
+const humorWork = ['🔥 Crunching hard! Don\'t unplug me!', '⚡ Typing at 9000 WPM...', '🧠 Brain cells overclocked!'];
+const humorDone = ['😎 Nailed it! Verified 100/100', '🎉 Clean output! High-five!', '✅ Zero leaks, zero bugs!'];
+
+function renderModelIslands() {
+  const grid = document.getElementById('modelIslandsGrid');
+  if (!grid) return;
+  grid.innerHTML = islandModels
+    .map(
+      (m, idx) => `<div class="model-island" data-island-id="${escapeHtml(m.id)}" data-state="idle">
+        <div class="island-nametag">
+          <span>${escapeHtml(m.name)} · ${escapeHtml(m.scope)}</span>
+          <button type="button" class="island-remove" data-rm-island="${escapeHtml(m.id)}" aria-label="Remove model">&times;</button>
+        </div>
+        <div class="island-avatar">${m.scope === 'Local' ? '🖥️' : '☁️'}</div>
+        <div class="graph-track" style="width:100%"><div class="graph-fill island-bar" style="width:0%"></div></div>
+        <div class="ws-note island-humor">${humorIdle[idx % humorIdle.length]}</div>
+      </div>`
+    )
+    .join('');
+
+  grid.querySelectorAll('[data-rm-island]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = islandModels.findIndex((m) => m.id === btn.dataset.rmIsland);
+      if (idx !== -1) {
+        islandModels.splice(idx, 1);
+        renderModelIslands();
+      }
+    });
+  });
+}
+renderModelIslands();
+
+document.getElementById('addIslandModelForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (islandModels.length >= 12) {
+    showToast('Maximum 12 models allowed per work!');
+    return;
+  }
+  const name = document.getElementById('islandModelName').value.trim();
+  const scope = document.getElementById('islandModelScope').value;
+  if (!name) return;
+  islandModels.push({ id: `isl-${Date.now()}`, name, scope });
+  e.target.reset();
+  renderModelIslands();
+  showToast(`Added ${name} island (${islandModels.length}/12).`);
+});
+
 document.querySelectorAll('.preset-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.getElementById('execGoalInput').value = btn.dataset.preset;
@@ -729,36 +784,35 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
 });
 
 document.getElementById('runExecWorkspaceBtn')?.addEventListener('click', () => {
+  if (islandModels.length === 0) {
+    showToast('Add at least 1 model island first!');
+    return;
+  }
   const goal = document.getElementById('execGoalInput').value.trim() || 'Untitled Work';
   const consoleEl = document.getElementById('execConsole');
-  const lanes = Array.from(document.querySelectorAll('.lane-card'));
-  const steps = [
-    { lane: 0, pct: 100, status: 'DONE', msg: 'Intent parsed & Expected Output Contract locked.', delay: 450 },
-    { lane: 1, pct: 100, status: 'DONE', msg: 'Code module generated inside full_private sandbox.', delay: 900 },
-    { lane: 2, pct: 100, status: 'DONE', msg: 'Cloud copy drafted via Blind Vault JIT Proxy.', delay: 1200 },
-    { lane: 3, pct: 100, status: 'VERIFIED (100/100)', msg: 'Magic-bytes & Python AST clean. Package signed.', delay: 1650 },
-  ];
+  const cards = Array.from(document.querySelectorAll('.model-island'));
 
-  consoleEl.textContent = `[00:00] Starting Execution Workspace for: "${goal}"\n[00:00] RAM Guard: Local slots bounded, Cloud parallel enabled.\n`;
-  lanes.forEach((l) => {
-    l.querySelector('.lane-status').textContent = 'RUNNING';
-    l.querySelector('.lane-bar').style.width = '28%';
-    l.querySelector('.lane-msg').textContent = 'Processing...';
+  consoleEl.textContent = `[00:00] Launching ${cards.length} Model Islands for: "${goal}"\n[00:00] RAM Guard: Local slots bounded, Cloud parallel enabled.\n`;
+  cards.forEach((c, idx) => {
+    c.setAttribute('data-state', 'working');
+    c.querySelector('.island-bar').style.width = '32%';
+    c.querySelector('.island-humor').textContent = humorWork[idx % humorWork.length];
   });
 
-  steps.forEach((s) => {
+  cards.forEach((c, idx) => {
+    const delay = 550 + idx * 450;
     setTimeout(() => {
-      const card = lanes[s.lane];
-      card.querySelector('.lane-status').textContent = s.status;
-      card.querySelector('.lane-bar').style.width = `${s.pct}%`;
-      card.querySelector('.lane-msg').textContent = s.msg;
-      consoleEl.textContent += `[+${(s.delay / 1000).toFixed(2)}s] ${card.querySelector('strong').textContent}: ${s.msg}\n`;
+      c.setAttribute('data-state', 'done');
+      c.querySelector('.island-bar').style.width = '100%';
+      c.querySelector('.island-humor').textContent = humorDone[idx % humorDone.length];
+      const tag = c.querySelector('.island-nametag span').textContent;
+      consoleEl.textContent += `[+${(delay / 1000).toFixed(2)}s] ${tag}: ${c.querySelector('.island-humor').textContent}\n`;
       consoleEl.scrollTop = consoleEl.scrollHeight;
-      if (s.lane === 3) {
-        consoleEl.textContent += `[DONE] Merged deliverable ready & Verifier-signed.\n`;
-        showToast('Execution Workspace completed!');
+      if (idx === cards.length - 1) {
+        consoleEl.textContent += `[DONE] All ${cards.length} islands finished & Verifier-signed.\n`;
+        showToast('All model islands completed!');
       }
-    }, s.delay);
+    }, delay);
   });
 });
 
