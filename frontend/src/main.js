@@ -120,11 +120,14 @@ deepThinkBtn.addEventListener('click', () => {
 });
 
 const liveChatMessages = document.getElementById('liveChatMessages');
+const heroChatFeed = document.getElementById('heroChatFeed');
+
 function escapeHtml(str) {
   return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function appendChatMessage(role, text, metaHtml = '') {
+function appendChatMessage(targetEl, role, text, metaHtml = '') {
+  if (targetEl === heroChatFeed) targetEl.classList.add('visible');
   const row = document.createElement('div');
   row.className = `msg ${role === 'user' ? 'msg-user' : 'msg-ai'}`;
   if (role === 'user') {
@@ -140,43 +143,40 @@ function appendChatMessage(role, text, metaHtml = '') {
       <div class="avatar avatar-ai" aria-hidden="true"></div>
       <div class="bubble"><div>${escapeHtml(text)}</div>${metaHtml}</div>`;
   }
-  liveChatMessages.appendChild(row);
-  liveChatMessages.scrollTop = liveChatMessages.scrollHeight;
+  targetEl.appendChild(row);
+  targetEl.scrollTop = targetEl.scrollHeight;
   return row;
 }
 
-async function sendHomeOllamaChat(promptText, scrollToChat = false) {
+async function sendHomeOllamaChat(promptText, targetEl) {
   const text = promptText.trim();
   if (!text) return;
-  if (scrollToChat) {
-    document.getElementById('features').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-  appendChatMessage('user', text);
-  const pendingRow = appendChatMessage('ai', 'Thinking with local Ollama (llama3.2)...');
+  appendChatMessage(targetEl, 'user', text);
+  const pendingRow = appendChatMessage(targetEl, 'ai', 'Thinking with local Ollama (llama3.2)...');
   try {
     const res = await apiFetch('/models/public-chat', {
       method: 'POST',
       body: JSON.stringify({ prompt: text, model_name: 'llama3.2', deep_think: deepThinkActive }),
     });
     const meta = `<div class="perf-badge">
-      <span>${res.model_name} (${res.mode})</span>
-      <span>${res.latency_ms}ms</span>
-      <span>${res.tokens_used} tokens</span>
-      <span>Redactions: ${res.redactions_count}</span>
-      <span>Verifier: ${res.verifier_verdict} (${res.verifier_score}/100)</span>
+      <span>${escapeHtml(res.model_name)} (${escapeHtml(res.mode)})</span>
+      <span>${Number(res.latency_ms)}ms</span>
+      <span>${Number(res.tokens_used)} tokens</span>
+      <span>Redactions: ${Number(res.redactions_count)}</span>
+      <span>Verifier: ${escapeHtml(res.verifier_verdict)} (${Number(res.verifier_score)}/100)</span>
     </div>`;
     pendingRow.querySelector('.bubble').innerHTML = `<div>${escapeHtml(res.reply)}</div>${meta}`;
   } catch (err) {
     pendingRow.querySelector('.bubble').textContent = `Error: ${err.message} (Ensure FastAPI backend is running on 127.0.0.1:8000)`;
   }
-  liveChatMessages.scrollTop = liveChatMessages.scrollHeight;
+  targetEl.scrollTop = targetEl.scrollHeight;
 }
 
 document.getElementById('heroSendBtn').addEventListener('click', () => {
   const inp = document.getElementById('heroPromptInput');
   const txt = inp.value;
   inp.value = '';
-  sendHomeOllamaChat(txt, true);
+  sendHomeOllamaChat(txt, heroChatFeed);
 });
 
 document.getElementById('heroPromptInput').addEventListener('keydown', (e) => {
@@ -190,7 +190,7 @@ document.getElementById('s2SendBtn').addEventListener('click', () => {
   const inp = document.getElementById('s2PromptInput');
   const txt = inp.value;
   inp.value = '';
-  sendHomeOllamaChat(txt, false);
+  sendHomeOllamaChat(txt, liveChatMessages);
 });
 
 document.getElementById('s2PromptInput').addEventListener('keydown', (e) => {

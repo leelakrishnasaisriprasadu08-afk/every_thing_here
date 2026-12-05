@@ -312,6 +312,21 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 
 .composer-input::placeholder { color: var(--placeholder); }
 
+.hero-chat-feed {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+}
+.hero-chat-feed.visible { display: flex; }
+.hero-chat-feed .msg { gap: 8px; }
+.hero-chat-feed .bubble { font-size: 14px; padding: 10px 13px; max-width: 85%; }
+
 .composer-controls {
   margin-top: auto;
   display: flex;
