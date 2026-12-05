@@ -56,7 +56,7 @@ body {
   color: #fff;
   font-family: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
   position: relative;
 }
 
@@ -191,56 +191,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 
 @media (max-width: 1024px) {
   body.menu-open { overflow: hidden; }
-
-/* Entrance states */
-html.entrance [data-enter],
-html.entrance .hl-line { opacity: 0; }
-html.entrance .hl-mask { overflow: hidden; }
-html.entrance-s2 .section-two [data-enter],
-html.entrance-s2 .section-two .hl-line { opacity: 0; }
-html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
-
-/* ChatGPT / Gemini Active Chat Mode on Home */
-.hero-header-copy { transition: opacity 0.45s ease, transform 0.45s ease, max-height 0.45s ease; }
-.chat-mode-bar {
-  display: none;
-  width: min(860px, 100%);
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--hairline);
-}
-.chat-mode-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #e8e8e8; }
-.new-chat-btn { height: 30px; padding: 0 12px; font-size: 12px; }
-
-.section-one.chat-active .hero-inner {
-  min-height: calc(100dvh - 84px);
-  justify-content: space-between;
-  padding-top: 16px;
-}
-.section-one.chat-active .hero-header-copy,
-.section-one.chat-active .trust-row,
-.section-one.chat-active .dev-credit {
-  display: none;
-}
-.section-one.chat-active .chat-mode-bar { display: flex; }
-.section-one.chat-active .composer-shell { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.section-one.chat-active .composer {
-  width: min(860px, 100%);
-  margin-top: 0;
-  flex: 1;
-  min-height: 0;
-  justify-content: flex-end;
-}
-.section-one.chat-active .hero-chat-feed {
-  flex: 1;
-  max-height: calc(100dvh - 300px);
-}
-
-.sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform 0.25s ease; }
+  .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform 0.25s ease; }
   .sidebar.open { transform: translateX(0); }
   .sidebar-toggle { display: inline-block; }
   .side-open-btn { display: inline-flex; }
@@ -248,10 +199,17 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 
 /* Views */
 .view-page { display: none; }
-.view-page.active { display: block; }
+.view-page.active {
+  display: block;
+  animation: page-fade-in 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes page-fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 /* SECTION 1 — HERO */
-.section-one { min-height: 100dvh; background: var(--bg); }
+.section-one { min-height: 100dvh; background: transparent; }
 .page {
   display: flex;
   flex-direction: column;
@@ -1208,7 +1166,7 @@ html.hero-ready .send-btn::before {
 /* SECTION 2 — FEATURES */
 .section-two {
   min-height: 100dvh;
-  background: #0c0c0c;
+  background: transparent;
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif;
   padding: clamp(20px, 3.2vh, 42px) clamp(16px, 6vw, 91px) clamp(16px, 2.4vh, 32px);
 }
