@@ -256,11 +256,11 @@
         </section>
       </div>
 
-      <!-- PAGE 2: SIGN IN & MULTI-STEP MFA -->
+      <!-- PAGE 2: SIGN IN, PASSKEY, REAL-TIME MOBILE OTP & HEX USAGE DETAILS -->
       <section class="view-page workspace-page" id="page-login">
         <div class="ws-container">
-          <h2>Sign in to HybridMind</h2>
-          <p class="ws-sub">Choose Google, GitHub, Email + MFA, or Phone Number verification to access your Control Plane.</p>
+          <h2>Sign in &amp; Account Credentials</h2>
+          <p class="ws-sub">Authenticate via Google, GitHub, WebAuthn Passkey, Email + MFA, or Real-Time Mobile OTP. All credentials &amp; usage snapshots are stored in hexadecimal in DB.</p>
           <div class="ws-grid">
             <div class="ws-card">
               <h3>Sign in Options</h3>
@@ -277,13 +277,31 @@
                   </svg>
                   <span>Continue with GitHub</span>
                 </button>
+                <button type="button" class="oauth-btn oauth-passkey" id="passkeySignInBtn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffe776" stroke-width="2" aria-hidden="true">
+                    <circle cx="9" cy="8" r="4"/>
+                    <path d="M2 20a7 7 0 0 1 11-5.7M16 14l5 5M19 17l2-2"/>
+                  </svg>
+                  <span>Sign in with Passkey (Biometric / Key)</span>
+                </button>
               </div>
+
+              <!-- Real-Time Interactive OAuth Sign-In Consent Form -->
+              <form id="oauthConsentForm" class="ws-result" style="margin-top:4px;">
+                <strong id="oauthConsentTitle">Continue with OAuth</strong>
+                <input id="oauthEmailInput" type="email" class="ws-input" placeholder="you@gmail.com" required />
+                <input id="oauthNameInput" type="text" class="ws-input" placeholder="Display Name" required />
+                <div class="ws-row">
+                  <button type="submit" class="ws-btn-primary">Authorize &amp; Sign In</button>
+                  <button type="button" class="ws-btn-ghost" id="oauthCancelBtn">Cancel</button>
+                </div>
+              </form>
 
               <div class="auth-divider"><span>or sign in with</span></div>
 
               <div class="auth-tabs" role="tablist" style="grid-template-columns: repeat(3, 1fr);">
                 <button type="button" class="auth-tab active" id="tabEmailBtn">Email + MFA</button>
-                <button type="button" class="auth-tab" id="tabPhoneBtn">Phone Number</button>
+                <button type="button" class="auth-tab" id="tabPhoneBtn">Mobile OTP</button>
                 <button type="button" class="auth-tab" id="tabRegisterBtn">Sign Up</button>
               </div>
 
@@ -295,12 +313,13 @@
               </form>
 
               <form id="phoneLoginForm" class="ws-form" style="display:none;">
-                <input id="loginPhone" type="tel" class="ws-input" placeholder="+91 98765 43210" required />
+                <input id="loginPhone" type="tel" class="ws-input" placeholder="+91 9876543210" required />
                 <div class="ws-row">
-                  <input id="phoneOtp" type="text" pattern="\d{6}" class="ws-input" placeholder="6-digit SMS OTP" />
-                  <button type="button" class="ws-btn-outline" id="sendPhoneOtpBtn">Send OTP</button>
+                  <input id="phoneOtp" type="text" pattern="\d{6}" class="ws-input" placeholder="6-digit Real-Time OTP" />
+                  <button type="button" class="ws-btn-outline" id="sendPhoneOtpBtn">Send Real-Time OTP</button>
                 </div>
-                <button type="submit" class="ws-btn-primary">Sign in with Number</button>
+                <div id="otpLiveBanner" class="ws-result"></div>
+                <button type="submit" class="ws-btn-primary">Verify OTP &amp; Sign in</button>
               </form>
 
               <form id="registerForm" class="ws-form" style="display:none;">
@@ -312,13 +331,40 @@
             </div>
 
             <div class="ws-card">
-              <h3>Unlock Blind Vault in RAM</h3>
-              <p class="ws-note">Derives MVK in RAM only. A stolen JWT alone cannot decrypt any API key.</p>
+              <div class="ws-head-row">
+                <h3>Credentials, Passkey &amp; Usage</h3>
+                <button type="button" class="ws-btn-ghost" id="refreshUsageBtn" style="padding:0 12px;height:30px;font-size:12px;">Refresh</button>
+              </div>
+
+              <!-- Passkey Enrollment (Active WebAuthn) -->
+              <div class="passkey-box">
+                <div class="ws-note"><strong>Passkey Authentication (WebAuthn):</strong> Enroll Windows Hello / Touch ID / Security Key for passwordless biometric login.</div>
+                <div class="ws-row" style="grid-template-columns: 1fr auto; margin-top:6px;">
+                  <input id="passkeyEnrollEmail" type="text" class="ws-input" placeholder="Account email or +phone" />
+                  <button type="button" class="ws-btn-outline" id="registerPasskeyBtn">Register Passkey</button>
+                </div>
+                <div id="passkeyStatusBox" class="ws-note" style="margin-top:4px;font-size:11.5px;color:#86ca8a;">WebAuthn ready.</div>
+              </div>
+
+              <div class="auth-divider"><span>Blind Vault &amp; Usage Details</span></div>
+
               <form id="unlockVaultForm" class="ws-form">
-                <input id="unlockPass" type="password" class="ws-input" placeholder="Confirm Passphrase" required />
+                <input id="unlockPass" type="password" class="ws-input" placeholder="Confirm Passphrase to Unlock RAM Vault" required />
                 <button type="submit" class="ws-btn-outline">Unlock Vault</button>
               </form>
-              <button type="button" class="ws-btn-ghost" id="logoutBtn" style="margin-top:8px;">Sign out &amp; Wipe RAM Vault</button>
+              <button type="button" class="ws-btn-ghost" id="logoutBtn" style="margin-top:4px;">Sign out &amp; Wipe RAM Vault</button>
+
+              <!-- Live Credentials + Usage + Hex Database Records -->
+              <div id="authProfileUsageBox" class="usage-panel">
+                <p class="ws-note">Sign in via Email, Mobile OTP, Google/GitHub, or Passkey to inspect live credentials, usage details, and hexadecimal DB records.</p>
+              </div>
+              <div class="hex-box" id="hexDbBox" style="display:none;">
+                <div class="ws-head-row" style="margin-bottom:6px;">
+                  <strong style="font-size:12.5px;color:#ffe776;">Hexadecimal Database Records (SQLite + Supabase Sync)</strong>
+                  <button type="button" class="ws-btn-ghost" id="toggleHexDecodeBtn" style="height:26px;padding:0 10px;font-size:11px;">Decode Hex</button>
+                </div>
+                <pre class="exec-console" id="hexDbInspector" style="max-height:170px;font-size:11px;"></pre>
+              </div>
             </div>
           </div>
         </div>

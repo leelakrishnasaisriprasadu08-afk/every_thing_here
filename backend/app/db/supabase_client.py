@@ -35,9 +35,9 @@ def sync_login_event_to_supabase(
     }
     payload = {
         "user_id": user_id,
-        "email": email,
-        "event_type": event_type,
-        "device_name": device_name,
+        "email_hex": email.encode("utf-8").hex(),
+        "event_type_hex": event_type.encode("utf-8").hex(),
+        "device_name_hex": device_name.encode("utf-8").hex(),
         "synced_at": datetime.now(timezone.utc).isoformat(),
     }
     try:

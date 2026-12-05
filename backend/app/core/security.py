@@ -135,3 +135,25 @@ def decode_jwt(token: str, expected_type: str) -> dict[str, Any]:
     if payload.get("type") != expected_type:
         raise jwt.InvalidTokenError(f"Expected token type '{expected_type}'")
     return payload
+
+
+def text_to_hex(value: str) -> str:
+    """Encode a UTF-8 string into lowercase hexadecimal representation."""
+    return value.encode("utf-8").hex()
+
+
+def hex_to_text(hex_value: str) -> str:
+    """Decode a hexadecimal string back into UTF-8 text."""
+    return bytes.fromhex(hex_value).decode("utf-8")
+
+
+def encode_json_hex(data: dict[str, Any]) -> str:
+    """Serialize a dictionary canonically and encode as lowercase hexadecimal."""
+    import json
+    return text_to_hex(json.dumps(data, sort_keys=True, separators=(",", ":")))
+
+
+def decode_json_hex(hex_value: str) -> dict[str, Any]:
+    """Decode a hex-encoded JSON payload back into a dictionary."""
+    import json
+    return json.loads(hex_to_text(hex_value))

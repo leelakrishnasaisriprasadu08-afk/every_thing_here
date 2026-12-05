@@ -1591,6 +1591,15 @@ html.hero-ready .send-btn::before {
   transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 .oauth-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.55); }
+.oauth-passkey { border-color: rgba(255, 231, 118, 0.45); background: rgba(255, 231, 118, 0.06); }
+.oauth-passkey:hover { border-color: #ffe776; background: rgba(255, 231, 118, 0.14); }
+.passkey-box { background: #141414; border: 1px solid var(--hairline); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.usage-panel { background: #141414; border: 1px solid var(--hairline); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.usage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.usage-chip { background: #0e0e0e; border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.usage-chip span { font-size: 11px; color: var(--subtitle); }
+.usage-chip strong { font-size: 13px; color: #ffe776; word-break: break-all; }
+.hex-box { background: #121212; border: 1px solid rgba(255, 231, 118, 0.28); border-radius: 12px; padding: 12px; }
 .auth-divider { display: flex; align-items: center; gap: 10px; color: var(--subtitle); font-size: 12px; margin: 4px 0; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
 .auth-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }

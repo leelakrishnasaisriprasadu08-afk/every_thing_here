@@ -50,5 +50,10 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_KEY: str = ""
 
+    # Optional real-time OAuth & SMS gateway integrations (fall back cleanly to local real-time flows when unset)
+    GOOGLE_CLIENT_ID: str = ""
+    GITHUB_CLIENT_ID: str = ""
+    SMS_WEBHOOK_URL: str = ""
+
 
 settings = Settings()

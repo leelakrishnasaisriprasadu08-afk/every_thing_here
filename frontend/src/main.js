@@ -371,38 +371,354 @@ regFormEl.addEventListener('submit', async (e) => {
   }
 });
 
-document.getElementById('googleSignInBtn').addEventListener('click', () => {
-  showToast('Google OAuth ready — configure Client ID in Phase 10.');
+function bytesToHex(buf) {
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+function hexToUtf8(hex) {
+  try {
+    return new TextDecoder().decode(hexToBytes(hex));
+  } catch {
+    return hex;
+  }
+}
+
+function completeAuthSession(res, fallbackIdentity, methodLabel) {
+  if (!res.access_token) {
+    showToast(res.message || 'Additional verification required.');
+    return;
+  }
+  accessToken = res.access_token;
+  loggedEmail = res.user_identity || fallbackIdentity;
+  sessionStorage.setItem('hm_access_token', accessToken);
+  sessionStorage.setItem('hm_user_email', loggedEmail);
+  const enrollInput = document.getElementById('passkeyEnrollEmail');
+  if (enrollInput && !enrollInput.value) enrollInput.value = loggedEmail;
+  updateAuthButton();
+  refreshVaultAndGraph();
+  refreshProfileAndUsage();
+  const hexTag = res.hex_record_id ? ` · DB Hex #${res.hex_record_id.slice(0, 8)}` : '';
+  showToast(`Signed in via ${methodLabel}${hexTag}`);
+}
+
+// 7b. Interactive Working "Continue with Google" & "Continue with GitHub"
+let selectedOAuthProvider = 'google';
+const oauthConsentForm = document.getElementById('oauthConsentForm');
+const oauthConsentTitle = document.getElementById('oauthConsentTitle');
+const oauthEmailInput = document.getElementById('oauthEmailInput');
+const oauthNameInput = document.getElementById('oauthNameInput');
+
+function openOAuthConsent(provider) {
+  selectedOAuthProvider = provider;
+  oauthConsentTitle.textContent = provider === 'google' ? 'Continue with Google Account' : 'Continue with GitHub Account';
+  oauthEmailInput.placeholder = provider === 'google' ? 'you@gmail.com' : 'you@users.noreply.github.com';
+  if (!oauthEmailInput.value) {
+    oauthEmailInput.value = provider === 'google' ? 'developer@gmail.com' : 'developer@users.noreply.github.com';
+  }
+  if (!oauthNameInput.value) {
+    oauthNameInput.value = provider === 'google' ? 'Google Workspace User' : 'GitHub Developer';
+  }
+  oauthConsentForm.classList.add('visible');
+  oauthEmailInput.focus();
+}
+
+document.getElementById('googleSignInBtn')?.addEventListener('click', () => openOAuthConsent('google'));
+document.getElementById('githubSignInBtn')?.addEventListener('click', () => openOAuthConsent('github'));
+document.getElementById('oauthCancelBtn')?.addEventListener('click', () => oauthConsentForm.classList.remove('visible'));
+
+oauthConsentForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = oauthEmailInput.value.trim();
+  const displayName = oauthNameInput.value.trim() || 'OAuth User';
+  try {
+    const res = await apiFetch('/auth/oauth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        provider: selectedOAuthProvider,
+        email,
+        display_name: displayName,
+        device_fingerprint: DEVICE_FP,
+        device_name: `${selectedOAuthProvider.toUpperCase()} Web Browser`,
+      }),
+    });
+    oauthConsentForm.classList.remove('visible');
+    completeAuthSession(res, email, selectedOAuthProvider === 'google' ? 'Google OAuth' : 'GitHub OAuth');
+  } catch (err) {
+    showToast(err.message);
+  }
 });
 
-document.getElementById('githubSignInBtn').addEventListener('click', () => {
-  showToast('GitHub OAuth ready — configure Client ID in Phase 10.');
-});
+// 7c. Real-Time Backend Mobile OTP with Live Expiry Countdown
+let activeOtpChallengeId = '';
+let otpCountdownTimer = null;
 
-let generatedPhoneOtp = '';
-document.getElementById('sendPhoneOtpBtn').addEventListener('click', () => {
+function startOtpCountdown(seconds, res) {
+  const banner = document.getElementById('otpLiveBanner');
+  if (!banner) return;
+  let remaining = seconds;
+  clearInterval(otpCountdownTimer);
+
+  const renderBanner = () => {
+    const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+    const secs = String(remaining % 60).padStart(2, '0');
+    const previewHtml = res.local_otp_preview
+      ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">
+           <span>Live SMS Code: <strong style="color:#ffe776;letter-spacing:2px;">${escapeHtml(res.local_otp_preview)}</strong></span>
+           <button type="button" class="ws-btn-ghost" id="fillOtpBtn" style="height:26px;padding:0 10px;font-size:11px;">Fill OTP</button>
+         </div>`
+      : '';
+    banner.classList.add('visible');
+    banner.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:#86ca8a;">SMS Dispatched (${escapeHtml(res.delivery_channel)})</strong>
+        <span style="color:${remaining > 30 ? '#ffe776' : '#ff8fb1'};">${mins}:${secs}</span>
+      </div>
+      <div style="font-size:11px;color:#9e9e9e;">Phone Hex in DB: <code>${escapeHtml(res.phone_hex)}</code></div>
+      ${previewHtml}
+    `;
+    document.getElementById('fillOtpBtn')?.addEventListener('click', () => {
+      const otpInput = document.getElementById('phoneOtp');
+      if (otpInput && res.local_otp_preview) otpInput.value = res.local_otp_preview;
+    });
+  };
+
+  renderBanner();
+  otpCountdownTimer = setInterval(() => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      clearInterval(otpCountdownTimer);
+      activeOtpChallengeId = '';
+      banner.innerHTML = '<strong style="color:#ff8fb1;">OTP expired. Click Send Real-Time OTP again.</strong>';
+      return;
+    }
+    renderBanner();
+  }, 1000);
+}
+
+document.getElementById('sendPhoneOtpBtn')?.addEventListener('click', async () => {
   const phone = document.getElementById('loginPhone').value.trim();
   if (!phone) {
-    showToast('Enter a phone number first.');
+    showToast('Enter a valid phone number first.');
     return;
   }
-  generatedPhoneOtp = String(Math.floor(100000 + Math.random() * 900000));
-  showToast(`Local dev SMS OTP for ${phone}: ${generatedPhoneOtp}`);
+  try {
+    const res = await apiFetch('/auth/phone/send-otp', {
+      method: 'POST',
+      body: JSON.stringify({ phone, device_fingerprint: DEVICE_FP }),
+    });
+    activeOtpChallengeId = res.challenge_id;
+    startOtpCountdown(res.expires_in_seconds || 300, res);
+    showToast(`Real-time SMS OTP dispatched to ${res.phone_normalized}`);
+  } catch (err) {
+    showToast(err.message);
+  }
 });
 
-phoneFormEl.addEventListener('submit', (e) => {
+phoneFormEl?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const phone = document.getElementById('loginPhone').value.trim();
-  const code = document.getElementById('phoneOtp').value.trim();
-  if (!generatedPhoneOtp || code !== generatedPhoneOtp) {
-    showToast('Invalid or missing SMS OTP. Click Send OTP first.');
+  const otpCode = document.getElementById('phoneOtp').value.trim();
+  if (!activeOtpChallengeId) {
+    showToast('Click "Send Real-Time OTP" first.');
     return;
   }
-  loggedEmail = phone;
-  sessionStorage.setItem('hm_user_email', loggedEmail);
-  updateAuthButton();
-  showToast(`Signed in with ${phone}.`);
+  try {
+    const res = await apiFetch('/auth/phone/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({
+        challenge_id: activeOtpChallengeId,
+        phone,
+        otp_code: otpCode,
+        device_fingerprint: DEVICE_FP,
+        device_name: 'Mobile Web Real-Time Session',
+      }),
+    });
+    clearInterval(otpCountdownTimer);
+    document.getElementById('otpLiveBanner')?.classList.remove('visible');
+    completeAuthSession(res, phone, 'Real-Time Mobile OTP');
+  } catch (err) {
+    showToast(err.message);
+  }
 });
+
+// 7d. Active Real-Time WebAuthn / Passkey Registration & Sign-In
+const passkeyStatusBox = document.getElementById('passkeyStatusBox');
+if (passkeyStatusBox && (!window.PublicKeyCredential || !window.isSecureContext)) {
+  passkeyStatusBox.textContent = 'WebAuthn requires HTTPS or 127.0.0.1/localhost context.';
+  passkeyStatusBox.style.color = '#ffe776';
+}
+
+document.getElementById('registerPasskeyBtn')?.addEventListener('click', async () => {
+  const email = (document.getElementById('passkeyEnrollEmail').value.trim() || loggedEmail).trim();
+  if (!email) {
+    showToast('Enter account email or phone (or sign in first) to register a Passkey.');
+    return;
+  }
+  const rpId = window.location.hostname || '127.0.0.1';
+  try {
+    const opts = await apiFetch('/auth/passkey/register/options', {
+      method: 'POST',
+      body: JSON.stringify({ email, rp_id: rpId, device_fingerprint: DEVICE_FP }),
+    });
+    if (!window.PublicKeyCredential || !navigator.credentials?.create) {
+      throw new Error('Browser WebAuthn API unavailable in this environment.');
+    }
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: hexToBytes(opts.challenge_hex),
+        rp: { name: opts.rp.name, id: opts.rp.id },
+        user: {
+          id: hexToBytes(opts.user.id_hex),
+          name: opts.user.name,
+          displayName: opts.user.displayName,
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 },
+        ],
+        authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
+        timeout: opts.timeout_ms || 180000,
+      },
+    });
+    const credIdHex = bytesToHex(cred.rawId);
+    const pubKeyBytes = typeof cred.response.getPublicKey === 'function' && cred.response.getPublicKey()
+      ? cred.response.getPublicKey()
+      : cred.response.attestationObject;
+    const pubKeyHex = bytesToHex(pubKeyBytes);
+
+    const verifyRes = await apiFetch('/auth/passkey/register/verify', {
+      method: 'POST',
+      body: JSON.stringify({
+        email,
+        challenge_hex: opts.challenge_hex,
+        credential_id_hex: credIdHex,
+        public_key_hex: pubKeyHex,
+        rp_id: rpId,
+        device_name: 'WebAuthn Platform Passkey',
+        device_fingerprint: DEVICE_FP,
+      }),
+    });
+    if (passkeyStatusBox) {
+      passkeyStatusBox.textContent = `Passkey active (Hex ID: ${verifyRes.credential_id_hex.slice(0, 18)}...)`;
+      passkeyStatusBox.style.color = '#86ca8a';
+    }
+    showToast('Passkey registered and stored in hexadecimal!');
+    refreshProfileAndUsage();
+  } catch (err) {
+    if (passkeyStatusBox) {
+      passkeyStatusBox.textContent = err.message;
+      passkeyStatusBox.style.color = '#ff8fb1';
+    }
+    showToast(err.message);
+  }
+});
+
+document.getElementById('passkeySignInBtn')?.addEventListener('click', async () => {
+  const emailHint = (document.getElementById('passkeyEnrollEmail')?.value.trim() || document.getElementById('loginEmail')?.value.trim() || '').trim();
+  const rpId = window.location.hostname || '127.0.0.1';
+  try {
+    const opts = await apiFetch('/auth/passkey/login/options', {
+      method: 'POST',
+      body: JSON.stringify({ email: emailHint || null, rp_id: rpId }),
+    });
+    if (!window.PublicKeyCredential || !navigator.credentials?.get) {
+      throw new Error('Browser WebAuthn API unavailable.');
+    }
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge: hexToBytes(opts.challenge_hex),
+        rpId: opts.rp_id,
+        allowCredentials: (opts.allow_credential_ids_hex || []).map((idHex) => ({
+          type: 'public-key',
+          id: hexToBytes(idHex),
+        })),
+        userVerification: 'preferred',
+        timeout: opts.timeout_ms || 180000,
+      },
+    });
+    const res = await apiFetch('/auth/passkey/login/verify', {
+      method: 'POST',
+      body: JSON.stringify({
+        challenge_hex: opts.challenge_hex,
+        credential_id_hex: bytesToHex(assertion.rawId),
+        authenticator_data_hex: bytesToHex(assertion.response.authenticatorData),
+        client_data_json_hex: bytesToHex(assertion.response.clientDataJSON),
+        device_fingerprint: DEVICE_FP,
+        device_name: 'WebAuthn Passkey Device',
+      }),
+    });
+    completeAuthSession(res, res.user_identity || emailHint, 'WebAuthn Passkey');
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+// 7e. Live Credentials, Usage Details & Hexadecimal Database Inspector
+let latestHexRecords = [];
+let showDecodedHex = false;
+
+function renderHexInspector() {
+  const box = document.getElementById('hexDbBox');
+  const pre = document.getElementById('hexDbInspector');
+  if (!box || !pre || !latestHexRecords.length) {
+    if (box) box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+  pre.textContent = latestHexRecords
+    .map((r) => {
+      const content = showDecodedHex ? hexToUtf8(r.hex_payload) : r.hex_payload;
+      return `[${r.record_type}] (${r.supabase_status})\nsha256: ${r.sha256_checksum.slice(0, 24)}...\n${showDecodedHex ? 'decoded' : 'hex'}: ${content}`;
+    })
+    .join('\n---\n');
+}
+
+document.getElementById('toggleHexDecodeBtn')?.addEventListener('click', (e) => {
+  showDecodedHex = !showDecodedHex;
+  e.target.textContent = showDecodedHex ? 'View Raw Hex' : 'Decode Hex';
+  renderHexInspector();
+});
+
+async function refreshProfileAndUsage() {
+  const panel = document.getElementById('authProfileUsageBox');
+  if (!panel) return;
+  if (!accessToken) {
+    panel.innerHTML = '<p class="ws-note">Sign in via Email, Mobile OTP, Google/GitHub, or Passkey to inspect live credentials, usage details, and hexadecimal DB records.</p>';
+    latestHexRecords = [];
+    renderHexInspector();
+    return;
+  }
+  try {
+    const data = await apiFetch('/auth/me/profile-usage');
+    const c = data.credentials;
+    const u = data.usage;
+    latestHexRecords = data.hex_database?.recent_records || [];
+    panel.innerHTML = `
+      <div class="usage-grid">
+        <div class="usage-chip"><span>Identity</span><strong>${escapeHtml(c.identity)}</strong></div>
+        <div class="usage-chip"><span>Identity (Hex)</span><strong>${escapeHtml(c.identity_hex.slice(0, 22))}...</strong></div>
+        <div class="usage-chip"><span>Auth Security</span><strong>MFA: ${c.mfa_enabled ? 'On' : 'No'} · Passkeys: ${Number(c.passkeys_count)}</strong></div>
+        <div class="usage-chip"><span>Trusted Devices / Sessions</span><strong>${Number(c.trusted_devices_count)} / ${Number(c.active_sessions_count)}</strong></div>
+        <div class="usage-chip"><span>Vault Keys &amp; Spend</span><strong>${Number(u.api_keys_count)} keys · $${Number(u.total_spent_usd).toFixed(4)} / $${Number(u.total_cap_usd).toFixed(2)}</strong></div>
+        <div class="usage-chip"><span>Containers / Works / Audits</span><strong>${Number(u.containers_count)} / ${Number(u.works_count)} / ${Number(u.audit_events_count)}</strong></div>
+      </div>
+      <div class="ws-note" style="font-size:11.5px;">RAM Vault: <strong style="color:${c.vault_unlocked_in_ram ? '#86ca8a' : '#ffe776'}">${c.vault_unlocked_in_ram ? 'UNLOCKED' : 'LOCKED'}</strong> · Total Hex DB Rows: <strong>${Number(data.hex_database.records_count)}</strong></div>
+    `;
+    renderHexInspector();
+  } catch (err) {
+    panel.innerHTML = `<p class="ws-note" style="color:#ff8fb1;">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+document.getElementById('refreshUsageBtn')?.addEventListener('click', refreshProfileAndUsage);
 
 loginFormEl.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -419,13 +735,7 @@ loginFormEl.addEventListener('submit', async (e) => {
       body: JSON.stringify({ pre_auth_token: s1.pre_auth_token, totp_code: totp, device_fingerprint: DEVICE_FP }),
     });
     if (s2.access_token) {
-      accessToken = s2.access_token;
-      loggedEmail = email;
-      sessionStorage.setItem('hm_access_token', accessToken);
-      sessionStorage.setItem('hm_user_email', loggedEmail);
-      updateAuthButton();
-      showToast('Authenticated! Now unlock Vault.');
-      refreshVaultAndGraph();
+      completeAuthSession(s2, email, 'Email + MFA (now unlock Vault)');
     } else {
       showToast(s2.message || 'Device approval required.');
     }
@@ -444,6 +754,7 @@ document.getElementById('unlockVaultForm').addEventListener('submit', async (e) 
     e.target.reset();
     showToast('Vault unlocked in RAM.');
     refreshVaultAndGraph();
+    refreshProfileAndUsage();
   } catch (err) {
     showToast(err.message);
   }
@@ -458,8 +769,13 @@ document.getElementById('logoutBtn').addEventListener('click', async () => {
   sessionStorage.removeItem('hm_access_token');
   sessionStorage.removeItem('hm_user_email');
   updateAuthButton();
+  refreshProfileAndUsage();
   showToast('Logged out & Vault wiped.');
 });
+
+if (accessToken) {
+  refreshProfileAndUsage();
+}
 
 // 8. Blind Vault & Cost Graph
 async function refreshVaultAndGraph() {

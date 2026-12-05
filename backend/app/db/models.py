@@ -43,6 +43,8 @@ class User(Base):
     devices: Mapped[list["TrustedDevice"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     sessions: Mapped[list["UserSession"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     api_keys: Mapped[list["APIKey"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    passkeys: Mapped[list["PasskeyCredential"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    hex_records: Mapped[list["HexDatabaseRecord"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class MFACredential(Base):
@@ -324,4 +326,50 @@ class MergedPackage(Base):
     verifier_report_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     status: Mapped[str] = mapped_column(String(24), nullable=False)  # READY | NEEDS_REVIEW | BLOCKED
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MobileOTPChallenge(Base):
+    """Real-time Mobile SMS OTP challenge storing phone & hashed OTP in hexadecimal."""
+    __tablename__ = "mobile_otp_challenges"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    phone_hex: Mapped[str] = mapped_column(String(128), nullable=False)
+    phone_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    otp_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class PasskeyCredential(Base):
+    """WebAuthn / FIDO2 Passkey credential stored with hexadecimal keys & IDs."""
+    __tablename__ = "passkey_credentials"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    credential_id_hex: Mapped[str] = mapped_column(String(512), unique=True, index=True, nullable=False)
+    public_key_hex: Mapped[str] = mapped_column(Text, nullable=False)
+    rp_id: Mapped[str] = mapped_column(String(120), nullable=False, default="127.0.0.1")
+    device_name: Mapped[str] = mapped_column(String(120), nullable=False, default="WebAuthn Passkey")
+    sign_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    user: Mapped["User"] = relationship(back_populates="passkeys")
+
+
+class HexDatabaseRecord(Base):
+    """Structured database log encoding non-secret credential & usage snapshots strictly in hexadecimal."""
+    __tablename__ = "hex_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True)
+    record_type: Mapped[str] = mapped_column(String(48), index=True, nullable=False)
+    hex_payload: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256_checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    supabase_status: Mapped[str] = mapped_column(String(64), default="local_hex", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+    user: Mapped["User | None"] = relationship(back_populates="hex_records")
 

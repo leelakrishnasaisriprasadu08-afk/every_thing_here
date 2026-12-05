@@ -14,6 +14,7 @@ class RateLimitRule:
 
 RATE_LIMIT_RULES: dict[str, RateLimitRule] = {
     "auth": RateLimitRule(max_requests=5, window_seconds=60),
+    "auth_interactive": RateLimitRule(max_requests=25, window_seconds=60),
     "vault_write": RateLimitRule(max_requests=5, window_seconds=300),
     "ai_proxy": RateLimitRule(max_requests=3, window_seconds=60),
     "read": RateLimitRule(max_requests=60, window_seconds=60),

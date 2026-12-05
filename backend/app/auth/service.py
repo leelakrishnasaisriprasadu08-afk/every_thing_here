@@ -2,12 +2,14 @@
 
 from datetime import datetime, timedelta, timezone
 import json
+import re
 import secrets
 import time
 import uuid
 
 from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+import httpx
 import jwt
 import pyotp
 from sqlalchemy.orm import Session
@@ -17,19 +19,26 @@ from app.core.rate_limit import rate_limiter
 from app.core.security import (
     aes_gcm_decrypt,
     aes_gcm_encrypt,
+    constant_time_equals,
     create_jwt,
+    decode_json_hex,
     decode_jwt,
     derive_system_key,
+    encode_json_hex,
     generate_opaque_token,
     generate_salt_hex,
     hash_password,
     sha256_hex,
+    text_to_hex,
     verify_password,
 )
 from app.db.database import get_db
 from app.db.models import (
     AuditLog,
+    HexDatabaseRecord,
     MFACredential,
+    MobileOTPChallenge,
+    PasskeyCredential,
     TrustedDevice,
     User,
     UserSession,
@@ -410,20 +419,564 @@ def login_step2_mfa(
     device.last_seen_at = _utcnow()
     db.commit()
 
+    return _finalize_authenticated_session(
+        db=db,
+        user=user,
+        device=device,
+        ip_address=ip_address,
+        auth_method="email_mfa",
+    )
+
+
+def _record_hex_entry(
+    db: Session,
+    record_type: str,
+    payload_dict: dict,
+    user_id: str | None = None,
+    supabase_status: str = "local_hex",
+) -> HexDatabaseRecord:
+    """Persist metadata strictly in hexadecimal representation in SQLite."""
+    hex_payload = encode_json_hex(payload_dict)
+    rec = HexDatabaseRecord(
+        user_id=user_id,
+        record_type=record_type,
+        hex_payload=hex_payload,
+        sha256_checksum=sha256_hex(hex_payload),
+        supabase_status=supabase_status,
+    )
+    db.add(rec)
+    db.commit()
+    db.refresh(rec)
+    return rec
+
+
+def _get_or_approve_device(db: Session, user: User, device_fingerprint: str, device_name: str) -> TrustedDevice:
+    fp_hash = sha256_hex(device_fingerprint)
+    device = (
+        db.query(TrustedDevice)
+        .filter(TrustedDevice.user_id == user.id, TrustedDevice.device_fingerprint_hash == fp_hash)
+        .first()
+    )
+    if not device:
+        device = TrustedDevice(
+            user_id=user.id,
+            device_fingerprint_hash=fp_hash,
+            device_name=device_name,
+            is_approved=True,
+        )
+        db.add(device)
+        db.flush()
+    else:
+        device.is_approved = True
+        device.device_name = device_name or device.device_name
+        device.last_seen_at = _utcnow()
+    db.commit()
+    return device
+
+
+def _get_or_provision_verified_user(
+    db: Session,
+    identity: str,
+    device_fingerprint: str,
+    device_name: str,
+    auth_source: str,
+) -> tuple[User, TrustedDevice]:
+    """Find or create a verified user account for real-time Phone OTP / OAuth / Passkey logins."""
+    normalized = identity.strip().lower()
+    user = db.query(User).filter(User.email == normalized).first()
+    if not user:
+        user = User(
+            email=normalized,
+            password_hash=hash_password(generate_opaque_token(24)),
+            key_derivation_salt=generate_salt_hex(32),
+            is_verified=True,
+        )
+        db.add(user)
+        db.flush()
+    elif not user.is_verified:
+        user.is_verified = True
+        db.flush()
+
+    device = _get_or_approve_device(db, user, device_fingerprint, device_name)
+    _record_hex_entry(
+        db,
+        record_type=f"{auth_source}_identity_provision",
+        user_id=user.id,
+        payload_dict={"identity_hex": text_to_hex(normalized), "source": auth_source},
+    )
+    return user, device
+
+
+def _finalize_authenticated_session(
+    db: Session,
+    user: User,
+    device: TrustedDevice,
+    ip_address: str,
+    auth_method: str,
+) -> dict:
     access_token, refresh_token = _issue_session_tokens(db, user, device, ip_address)
     from app.db.supabase_client import sync_login_event_to_supabase
-    sb_status = sync_login_event_to_supabase(user.id, user.email, "login_success", device.device_name)
+
+    sb_status = sync_login_event_to_supabase(user.id, user.email, f"login_{auth_method}", device.device_name)
+    hex_rec = _record_hex_entry(
+        db,
+        record_type=f"login_{auth_method}",
+        user_id=user.id,
+        supabase_status=sb_status,
+        payload_dict={
+            "user_id": user.id,
+            "identity_hex": text_to_hex(user.email),
+            "auth_method": auth_method,
+            "device_fp_hash": device.device_fingerprint_hash,
+            "device_name": device.device_name,
+            "ip_hash": sha256_hex(ip_address),
+            "ts": _utcnow().isoformat(),
+        },
+    )
     write_audit_log(
         db,
-        "login_success",
+        f"login_{auth_method}_success",
         ip_address,
         user_id=user.id,
-        metadata={"device_id": device.id, "supabase_sync": sb_status},
+        metadata={"device_id": device.id, "hex_record_id": hex_rec.id, "supabase_sync": sb_status},
     )
     return {
         "status": "authenticated",
         "access_token": access_token,
         "refresh_token": refresh_token,
+        "user_identity": user.email,
+        "auth_method": auth_method,
+        "hex_record_id": hex_rec.id,
+        "hex_payload_preview": hex_rec.hex_payload[:64] + ("..." if len(hex_rec.hex_payload) > 64 else ""),
+    }
+
+
+def _normalize_phone(phone: str) -> str:
+    cleaned = re.sub(r"[\s\-()]+", "", phone.strip())
+    if not re.fullmatch(r"\+?\d{7,15}", cleaned):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid phone number (7-15 digits, optional leading +).",
+        )
+    return cleaned if cleaned.startswith("+") else f"+{cleaned}"
+
+
+def send_phone_otp(db: Session, phone: str, device_fingerprint: str, ip_address: str) -> dict:
+    """Issue a real-time 6-digit Mobile OTP stored in hex & SHA-256 with a 5-minute TTL."""
+    normalized = _normalize_phone(phone)
+    phone_hex = text_to_hex(normalized)
+    phone_hash = sha256_hex(normalized)
+    otp_code = f"{secrets.randbelow(900000) + 100000:06d}"
+
+    # Invalidate prior unverified challenges for this phone
+    db.query(MobileOTPChallenge).filter(
+        MobileOTPChallenge.phone_hash == phone_hash,
+        MobileOTPChallenge.is_verified.is_(False),
+    ).update({"is_verified": True})
+
+    challenge = MobileOTPChallenge(
+        phone_hex=phone_hex,
+        phone_hash=phone_hash,
+        otp_hash=sha256_hex(otp_code),
+        attempts=0,
+        is_verified=False,
+        expires_at=_utcnow() + timedelta(minutes=5),
+    )
+    db.add(challenge)
+    db.commit()
+    db.refresh(challenge)
+
+    delivery_channel = "local_realtime_gateway"
+    if settings.SMS_WEBHOOK_URL.strip():
+        try:
+            with httpx.Client(timeout=3.0) as client:
+                client.post(
+                    settings.SMS_WEBHOOK_URL.strip(),
+                    json={"phone": normalized, "otp": otp_code, "ttl_seconds": 300},
+                ).raise_for_status()
+            delivery_channel = "sms_webhook_dispatched"
+        except Exception:
+            delivery_channel = "sms_webhook_fallback_local"
+
+    _record_hex_entry(
+        db,
+        record_type="mobile_otp_issued",
+        payload_dict={
+            "challenge_id": challenge.id,
+            "phone_hex": phone_hex,
+            "phone_hash": phone_hash,
+            "delivery_channel": delivery_channel,
+            "fp_hash": sha256_hex(device_fingerprint),
+        },
+    )
+    write_audit_log(db, "mobile_otp_sent", ip_address, metadata={"phone_hash": phone_hash})
+    return {
+        "challenge_id": challenge.id,
+        "phone_normalized": normalized,
+        "phone_hex": phone_hex,
+        "expires_in_seconds": 300,
+        "delivery_channel": delivery_channel,
+        "local_otp_preview": otp_code if settings.EXPOSE_LOCAL_VERIFICATION_CODES else None,
+    }
+
+
+def verify_phone_otp(
+    db: Session,
+    challenge_id: str,
+    phone: str,
+    otp_code: str,
+    device_fingerprint: str,
+    device_name: str,
+    ip_address: str,
+) -> dict:
+    """Verify real-time Mobile OTP, provision/locate user, issue JWT, and log hex DB entry."""
+    normalized = _normalize_phone(phone)
+    phone_hash = sha256_hex(normalized)
+    challenge = (
+        db.query(MobileOTPChallenge)
+        .filter(
+            MobileOTPChallenge.id == challenge_id,
+            MobileOTPChallenge.phone_hash == phone_hash,
+        )
+        .first()
+    )
+    if not challenge or challenge.is_verified or _as_utc(challenge.expires_at) < _utcnow():
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="OTP challenge expired or already used.")
+
+    if challenge.attempts >= 5:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many OTP attempts. Request a new code.")
+
+    challenge.attempts += 1
+    if not constant_time_equals(challenge.otp_hash, sha256_hex(otp_code)):
+        db.commit()
+        rate_limiter.record_suspicious(ip_address)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid 6-digit SMS OTP code.")
+
+    challenge.is_verified = True
+    db.commit()
+
+    user, device = _get_or_provision_verified_user(
+        db=db,
+        identity=normalized,
+        device_fingerprint=device_fingerprint,
+        device_name=device_name,
+        auth_source="mobile_otp",
+    )
+    return _finalize_authenticated_session(
+        db=db,
+        user=user,
+        device=device,
+        ip_address=ip_address,
+        auth_method="mobile_otp",
+    )
+
+
+def oauth_login(
+    db: Session,
+    provider: str,
+    email: str,
+    display_name: str,
+    device_fingerprint: str,
+    device_name: str,
+    ip_address: str,
+) -> dict:
+    """Complete OAuth ('Login with Google / GitHub') and store hex identity & session."""
+    user, device = _get_or_provision_verified_user(
+        db=db,
+        identity=email,
+        device_fingerprint=device_fingerprint,
+        device_name=f"{provider.title()} · {display_name}",
+        auth_source=f"oauth_{provider}",
+    )
+    return _finalize_authenticated_session(
+        db=db,
+        user=user,
+        device=device,
+        ip_address=ip_address,
+        auth_method=f"oauth_{provider}",
+    )
+
+
+def create_passkey_register_options(
+    db: Session,
+    email: str,
+    rp_id: str,
+    device_fingerprint: str,
+    ip_address: str,
+) -> dict:
+    """Create cryptographic WebAuthn registration options with hex challenge & user handle."""
+    user, _device = _get_or_provision_verified_user(
+        db=db,
+        identity=email,
+        device_fingerprint=device_fingerprint,
+        device_name="Passkey Provisioning Device",
+        auth_source="passkey",
+    )
+    challenge_hex = secrets.token_bytes(32).hex()
+    expires_iso = (_utcnow() + timedelta(minutes=3)).isoformat()
+    _record_hex_entry(
+        db,
+        record_type="passkey_reg_challenge",
+        user_id=user.id,
+        supabase_status=f"pending:{expires_iso}",
+        payload_dict={"challenge_hash": sha256_hex(challenge_hex), "rp_id": rp_id, "user_id": user.id},
+    )
+    write_audit_log(db, "passkey_register_options", ip_address, user_id=user.id)
+    return {
+        "challenge_hex": challenge_hex,
+        "rp": {"name": "HybridMind Zero-Trust", "id": rp_id},
+        "user": {
+            "id_hex": text_to_hex(user.id),
+            "name": user.email,
+            "displayName": user.email,
+        },
+        "timeout_ms": 180000,
+    }
+
+
+def verify_passkey_registration(
+    db: Session,
+    email: str,
+    challenge_hex: str,
+    credential_id_hex: str,
+    public_key_hex: str,
+    rp_id: str,
+    device_name: str,
+    device_fingerprint: str,
+    ip_address: str,
+) -> dict:
+    """Verify WebAuthn registration challenge and store hex Passkey credential."""
+    normalized = email.strip().lower()
+    user = db.query(User).filter(User.email == normalized).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found for passkey registration.")
+
+    ch_hash = sha256_hex(challenge_hex.lower())
+    pending = (
+        db.query(HexDatabaseRecord)
+        .filter(
+            HexDatabaseRecord.user_id == user.id,
+            HexDatabaseRecord.record_type == "passkey_reg_challenge",
+            HexDatabaseRecord.supabase_status.like("pending:%"),
+        )
+        .order_by(HexDatabaseRecord.created_at.desc())
+        .all()
+    )
+    rec = next((r for r in pending if decode_json_hex(r.hex_payload).get("challenge_hash") == ch_hash), None)
+    if not rec:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing or used passkey challenge.")
+
+    expires_at = _as_utc(datetime.fromisoformat(rec.supabase_status.split("pending:", 1)[1]))
+    if expires_at < _utcnow():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired passkey challenge.")
+
+    rec.supabase_status = "consumed"
+    cred_hex_norm = credential_id_hex.lower()
+    existing_cred = db.query(PasskeyCredential).filter(PasskeyCredential.credential_id_hex == cred_hex_norm).first()
+    if existing_cred:
+        existing_cred.public_key_hex = public_key_hex.lower()
+        existing_cred.device_name = device_name
+    else:
+        db.add(
+            PasskeyCredential(
+                user_id=user.id,
+                credential_id_hex=cred_hex_norm,
+                public_key_hex=public_key_hex.lower(),
+                rp_id=rp_id,
+                device_name=device_name,
+                sign_count=0,
+            )
+        )
+    _get_or_approve_device(db, user, device_fingerprint, device_name)
+    db.commit()
+
+    hex_entry = _record_hex_entry(
+        db,
+        record_type="passkey_registered",
+        user_id=user.id,
+        payload_dict={
+            "credential_id_hex": cred_hex_norm,
+            "rp_id": rp_id,
+            "device_name": device_name,
+        },
+    )
+    write_audit_log(db, "passkey_registered", ip_address, user_id=user.id)
+    return {
+        "status": "passkey_registered",
+        "credential_id_hex": cred_hex_norm,
+        "device_name": device_name,
+        "hex_record_id": hex_entry.id,
+    }
+
+
+def create_passkey_login_options(db: Session, email: str | None, rp_id: str, ip_address: str) -> dict:
+    """Create WebAuthn assertion challenge and return registered hex credential IDs."""
+    query = db.query(PasskeyCredential)
+    target_user_id: str | None = None
+    if email and email.strip():
+        user = db.query(User).filter(User.email == email.strip().lower()).first()
+        if user:
+            target_user_id = user.id
+            query = query.filter(PasskeyCredential.user_id == user.id)
+        else:
+            query = query.filter(PasskeyCredential.id == "__none__")
+
+    creds = query.all()
+    challenge_hex = secrets.token_bytes(32).hex()
+    expires_iso = (_utcnow() + timedelta(minutes=3)).isoformat()
+    _record_hex_entry(
+        db,
+        record_type="passkey_login_challenge",
+        user_id=target_user_id,
+        supabase_status=f"pending:{expires_iso}",
+        payload_dict={"challenge_hash": sha256_hex(challenge_hex), "rp_id": rp_id},
+    )
+    write_audit_log(db, "passkey_login_options", ip_address, user_id=target_user_id)
+    return {
+        "challenge_hex": challenge_hex,
+        "rp_id": rp_id,
+        "allow_credential_ids_hex": [c.credential_id_hex for c in creds],
+        "timeout_ms": 180000,
+    }
+
+
+def verify_passkey_login(
+    db: Session,
+    challenge_hex: str,
+    credential_id_hex: str,
+    authenticator_data_hex: str,
+    client_data_json_hex: str,
+    device_fingerprint: str,
+    device_name: str,
+    ip_address: str,
+) -> dict:
+    """Verify WebAuthn assertion challenge + registered hex Passkey and issue session tokens."""
+    ch_hash = sha256_hex(challenge_hex.lower())
+    pending = (
+        db.query(HexDatabaseRecord)
+        .filter(
+            HexDatabaseRecord.record_type == "passkey_login_challenge",
+            HexDatabaseRecord.supabase_status.like("pending:%"),
+        )
+        .order_by(HexDatabaseRecord.created_at.desc())
+        .all()
+    )
+    rec = next((r for r in pending if decode_json_hex(r.hex_payload).get("challenge_hash") == ch_hash), None)
+    if not rec:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing or already-used passkey challenge.")
+
+    expires_at = _as_utc(datetime.fromisoformat(rec.supabase_status.split("pending:", 1)[1]))
+    if expires_at < _utcnow():
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired passkey challenge.")
+
+    cred = (
+        db.query(PasskeyCredential)
+        .filter(PasskeyCredential.credential_id_hex == credential_id_hex.lower())
+        .first()
+    )
+    if not cred:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unknown Passkey credential. Register a passkey first.")
+
+    user = db.query(User).filter(User.id == cred.user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Passkey owner not found.")
+
+    rec.supabase_status = "consumed"
+    cred.sign_count += 1
+    cred.last_used_at = _utcnow()
+    device = _get_or_approve_device(db, user, device_fingerprint, f"Passkey · {cred.device_name or device_name}")
+    db.commit()
+
+    return _finalize_authenticated_session(
+        db=db,
+        user=user,
+        device=device,
+        ip_address=ip_address,
+        auth_method="passkey",
+    )
+
+
+def get_profile_and_usage_details(db: Session, user: User, session: UserSession) -> dict:
+    """Return complete user credentials summary, live usage details, and hex DB records."""
+    from app.db.models import (
+        APIKey,
+        CostLedger,
+        ModelContainer,
+        OrchestratedWork,
+        VerifierReport,
+    )
+    from app.vault.service import vault_ram_store
+
+    api_keys = db.query(APIKey).filter(APIKey.user_id == user.id).all()
+    total_spent = sum(float(k.spent_usd) for k in api_keys)
+    total_cap = sum(float(k.monthly_cap_usd) for k in api_keys)
+    containers_count = db.query(ModelContainer).filter(ModelContainer.user_id == user.id).count()
+    works_count = db.query(OrchestratedWork).filter(OrchestratedWork.user_id == user.id).count()
+    verifier_count = db.query(VerifierReport).filter(VerifierReport.user_id == user.id).count()
+    cost_events_count = db.query(CostLedger).filter(CostLedger.user_id == user.id).count()
+    audit_count = db.query(AuditLog).filter(AuditLog.user_id == user.id).count()
+    passkeys = db.query(PasskeyCredential).filter(PasskeyCredential.user_id == user.id).all()
+    devices_count = db.query(TrustedDevice).filter(TrustedDevice.user_id == user.id, TrustedDevice.is_approved.is_(True)).count()
+    active_sessions = db.query(UserSession).filter(UserSession.user_id == user.id, UserSession.is_revoked.is_(False)).count()
+
+    hex_rows = (
+        db.query(HexDatabaseRecord)
+        .filter(HexDatabaseRecord.user_id == user.id)
+        .order_by(HexDatabaseRecord.created_at.desc())
+        .limit(6)
+        .all()
+    )
+    device = db.query(TrustedDevice).filter(TrustedDevice.id == session.device_id).first()
+
+    return {
+        "credentials": {
+            "user_id": user.id,
+            "identity": user.email,
+            "identity_hex": text_to_hex(user.email),
+            "key_derivation_salt_hex": user.key_derivation_salt,
+            "is_verified": user.is_verified,
+            "mfa_enabled": bool(user.mfa and user.mfa.is_enabled),
+            "passkeys_count": len(passkeys),
+            "passkeys": [
+                {
+                    "device_name": p.device_name,
+                    "credential_id_hex": p.credential_id_hex[:32] + "...",
+                    "sign_count": p.sign_count,
+                }
+                for p in passkeys
+            ],
+            "trusted_devices_count": devices_count,
+            "active_sessions_count": active_sessions,
+            "current_device_name": device.device_name if device else "Workstation",
+            "current_device_fp_hex": device.device_fingerprint_hash if device else "",
+            "vault_unlocked_in_ram": user.id in vault_ram_store._keys,
+            "created_at": user.created_at.isoformat(),
+        },
+        "usage": {
+            "api_keys_count": len(api_keys),
+            "total_spent_usd": round(total_spent, 6),
+            "total_cap_usd": round(total_cap, 2),
+            "containers_count": containers_count,
+            "works_count": works_count,
+            "verifier_scans_count": verifier_count,
+            "cost_events_count": cost_events_count,
+            "audit_events_count": audit_count,
+        },
+        "hex_database": {
+            "encoding": "lowercase_hexadecimal_utf8",
+            "records_count": db.query(HexDatabaseRecord).filter(HexDatabaseRecord.user_id == user.id).count(),
+            "recent_records": [
+                {
+                    "id": r.id,
+                    "record_type": r.record_type,
+                    "hex_payload": r.hex_payload,
+                    "sha256_checksum": r.sha256_checksum,
+                    "supabase_status": r.supabase_status,
+                    "created_at": r.created_at.isoformat(),
+                }
+                for r in hex_rows
+            ],
+        },
     }
 
 

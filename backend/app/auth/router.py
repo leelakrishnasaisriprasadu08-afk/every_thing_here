@@ -130,3 +130,117 @@ def delete_account(
     rate_limiter.check("auth", _client_ip(request))
     service.delete_user_account_gdpr(db, user, payload.password, payload.totp_code, _client_ip(request))
     return {"message": "Account and all associated data permanently deleted."}
+
+
+# --- Real-Time Mobile OTP, OAuth Login, Passkey WebAuthn & Hex Usage Details ---
+
+@router.post("/phone/send-otp", response_model=schemas.PhoneSendOTPResponse)
+def phone_send_otp(payload: schemas.PhoneSendOTPRequest, request: Request, db: Session = Depends(get_db)):
+    ip = _client_ip(request)
+    rate_limiter.check("auth_interactive", ip)
+    return service.send_phone_otp(db, payload.phone, payload.device_fingerprint, ip)
+
+
+@router.post("/phone/verify-otp", response_model=schemas.AuthTokensResponse)
+def phone_verify_otp(payload: schemas.PhoneVerifyOTPRequest, request: Request, db: Session = Depends(get_db)):
+    ip = _client_ip(request)
+    rate_limiter.check("auth_interactive", ip)
+    result = service.verify_phone_otp(
+        db=db,
+        challenge_id=payload.challenge_id,
+        phone=payload.phone,
+        otp_code=payload.otp_code,
+        device_fingerprint=payload.device_fingerprint,
+        device_name=payload.device_name,
+        ip_address=ip,
+    )
+    return schemas.AuthTokensResponse(**result)
+
+
+@router.get("/oauth/providers")
+def oauth_providers():
+    from app.core.config import settings
+
+    return {
+        "google": {"configured": bool(settings.GOOGLE_CLIENT_ID.strip()), "mode": "interactive_oauth"},
+        "github": {"configured": bool(settings.GITHUB_CLIENT_ID.strip()), "mode": "interactive_oauth"},
+    }
+
+
+@router.post("/oauth/login", response_model=schemas.AuthTokensResponse)
+def oauth_login(payload: schemas.OAuthLoginRequest, request: Request, db: Session = Depends(get_db)):
+    ip = _client_ip(request)
+    rate_limiter.check("auth_interactive", ip)
+    result = service.oauth_login(
+        db=db,
+        provider=payload.provider,
+        email=payload.email,
+        display_name=payload.display_name,
+        device_fingerprint=payload.device_fingerprint,
+        device_name=payload.device_name,
+        ip_address=ip,
+    )
+    return schemas.AuthTokensResponse(**result)
+
+
+@router.post("/passkey/register/options")
+def passkey_register_options(payload: schemas.PasskeyRegisterOptionsRequest, request: Request, db: Session = Depends(get_db)):
+    ip = _client_ip(request)
+    rate_limiter.check("auth_interactive", ip)
+    return service.create_passkey_register_options(
+        db=db,
+        email=payload.email,
+        rp_id=payload.rp_id,
+        device_fingerprint=payload.device_fingerprint,
+        ip_address=ip,
+    )
+
+
+@router.post("/passkey/register/verify")
+def passkey_register_verify(payload: schemas.PasskeyRegisterVerifyRequest, request: Request, db: Session = Depends(get_db)):
+    ip = _client_ip(request)
+    rate_limiter.check("auth_interactive", ip)
+    return service.verify_passkey_registration(
+        db=db,
+        email=payload.email,
+        challenge_hex=payload.challenge_hex,
+        credential_id_hex=payload.credential_id_hex,
+        public_key_hex=payload.public_key_hex,
+        rp_id=payload.rp_id,
+        device_name=payload.device_name,
+        device_fingerprint=payload.device_fingerprint,
+        ip_address=ip,
+    )
+
+
+@router.post("/passkey/login/options")
+def passkey_login_options(payload: schemas.PasskeyLoginOptionsRequest, request: Request, db: Session = Depends(get_db)):
+    ip = _client_ip(request)
+    rate_limiter.check("auth_interactive", ip)
+    return service.create_passkey_login_options(db=db, email=payload.email, rp_id=payload.rp_id, ip_address=ip)
+
+
+@router.post("/passkey/login/verify", response_model=schemas.AuthTokensResponse)
+def passkey_login_verify(payload: schemas.PasskeyLoginVerifyRequest, request: Request, db: Session = Depends(get_db)):
+    ip = _client_ip(request)
+    rate_limiter.check("auth_interactive", ip)
+    result = service.verify_passkey_login(
+        db=db,
+        challenge_hex=payload.challenge_hex,
+        credential_id_hex=payload.credential_id_hex,
+        authenticator_data_hex=payload.authenticator_data_hex,
+        client_data_json_hex=payload.client_data_json_hex,
+        device_fingerprint=payload.device_fingerprint,
+        device_name=payload.device_name,
+        ip_address=ip,
+    )
+    return schemas.AuthTokensResponse(**result)
+
+
+@router.get("/me/profile-usage")
+def profile_and_usage(
+    auth: tuple[User, UserSession] = Depends(service.get_current_user_and_session),
+    db: Session = Depends(get_db),
+):
+    user, session = auth
+    return service.get_profile_and_usage_details(db, user, session)
