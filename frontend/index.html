@@ -26,6 +26,7 @@
   </script>
 </head>
 <body>
+  <div class="floating-dots" id="floatingDots" aria-hidden="true"></div>
   <div class="app-layout">
     <!-- Collapsible Multi-Page Sidebar -->
     <aside class="sidebar" id="sidebar" aria-label="Workspace Pages">
@@ -114,17 +115,24 @@
         </div>
       </div>
 
-      <!-- PAGE 1: HOME (SECTION 1 HERO + SECTION 2 LIVE REASONING) -->
+      <!-- PAGE 1: HOME (SECTION 1 HERO + CHATGPT-STYLE ACTIVE CHAT + SECTION 2 LIVE REASONING) -->
       <div class="view-page active" id="page-home">
         <section class="section-one" id="home">
           <div class="hero-inner">
-            <h1>
-              <span class="hl-mask"><span class="hl-line">Think clearly.</span></span>
-              <span class="hl-mask"><span class="hl-line">Decide confidently</span></span>
-            </h1>
-            <p class="subtitle" data-enter>
-              An AI workspace that structures your reasoning,<br />not just your answers.
-            </p>
+            <div class="hero-header-copy">
+              <h1>
+                <span class="hl-mask"><span class="hl-line">Think clearly.</span></span>
+                <span class="hl-mask"><span class="hl-line">Decide confidently</span></span>
+              </h1>
+              <p class="subtitle" data-enter>
+                An AI workspace that structures your reasoning,<br />not just your answers.
+              </p>
+            </div>
+
+            <div class="chat-mode-bar" id="chatModeBar">
+              <span class="chat-mode-badge"><span class="live-dot"></span> HybridMind Chat · Local Ollama (llama3.2)</span>
+              <button type="button" class="ws-btn-ghost new-chat-btn" id="newChatBtn">+ New Chat</button>
+            </div>
 
             <div class="composer-shell" data-enter>
               <div class="composer">

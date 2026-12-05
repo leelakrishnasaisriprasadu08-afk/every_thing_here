@@ -22,6 +22,28 @@ document.querySelectorAll('.logo-svg .rays').forEach((g) => {
   }
 });
 
+// 1b. Spawn Multi-Color Floating Ambient Dots
+const dotsContainer = document.getElementById('floatingDots');
+if (dotsContainer && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const palette = ['#ffe776', '#78d0cd', '#83f34d', '#7c8cff', '#ff8fb1', '#b892ff'];
+  for (let i = 0; i < 24; i += 1) {
+    const dot = document.createElement('span');
+    dot.className = 'ambient-dot';
+    const size = 6 + (i % 5) * 4;
+    dot.style.width = `${size}px`;
+    dot.style.height = `${size}px`;
+    dot.style.left = `${(i * 41) % 96}%`;
+    dot.style.top = `${(i * 29) % 94}%`;
+    dot.style.background = palette[i % palette.length];
+    dot.style.boxShadow = `0 0 ${size * 2.5}px ${palette[i % palette.length]}`;
+    dot.style.setProperty('--dx', `${(i % 2 === 0 ? 1 : -1) * (25 + (i % 4) * 14)}px`);
+    dot.style.setProperty('--dy', `${(i % 3 === 0 ? -1 : 1) * (25 + (i % 5) * 12)}px`);
+    dot.style.setProperty('--dur', `${16 + (i % 6) * 4}s`);
+    dot.style.animationDelay = `${-(i * 1.4)}s`;
+    dotsContainer.appendChild(dot);
+  }
+}
+
 // 2. Toast & API helper
 const toastEl = document.getElementById('toast');
 let toastTimer;
@@ -58,15 +80,49 @@ function updateAuthButton() {
 updateAuthButton();
 
 function switchPage(pageId) {
-  document.querySelectorAll('.view-page').forEach((p) => p.classList.remove('active'));
+  const current = document.querySelector('.view-page.active');
   const target = document.getElementById(`page-${pageId}`);
-  if (target) target.classList.add('active');
+  if (!target || current === target) {
+    sidebar.classList.remove('open');
+    return;
+  }
 
   document.querySelectorAll('.side-link').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.page === pageId);
   });
   sidebar.classList.remove('open');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const activateTarget = () => {
+    document.querySelectorAll('.view-page').forEach((p) => p.classList.remove('active'));
+    target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!reducedMotion && typeof target.animate === 'function') {
+      target.animate(
+        [
+          { opacity: 0, transform: 'translateY(14px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+      );
+    }
+  };
+
+  if (current && !reducedMotion && typeof current.animate === 'function') {
+    const outAnim = current.animate(
+      [
+        { opacity: 1, transform: 'translateY(0)' },
+        { opacity: 0, transform: 'translateY(-8px)' },
+      ],
+      { duration: 220, easing: 'ease-out', fill: 'both' }
+    );
+    outAnim.onfinish = () => {
+      outAnim.cancel();
+      activateTarget();
+    };
+  } else {
+    activateTarget();
+  }
 }
 
 document.querySelectorAll('[data-page]').forEach((el) => {
@@ -126,8 +182,12 @@ function escapeHtml(str) {
   return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+const homeSection = document.getElementById('home');
 function appendChatMessage(targetEl, role, text, metaHtml = '') {
-  if (targetEl === heroChatFeed) targetEl.classList.add('visible');
+  if (targetEl === heroChatFeed) {
+    targetEl.classList.add('visible');
+    homeSection.classList.add('chat-active');
+  }
   const row = document.createElement('div');
   row.className = `msg ${role === 'user' ? 'msg-user' : 'msg-ai'}`;
   if (role === 'user') {
@@ -222,6 +282,13 @@ document.getElementById('s2SendBtn').addEventListener('click', () => {
   const txt = inp.value;
   inp.value = '';
   sendHomeOllamaChat(txt, liveChatMessages);
+});
+
+document.getElementById('newChatBtn').addEventListener('click', () => {
+  heroChatFeed.innerHTML = '';
+  heroChatFeed.classList.remove('visible');
+  homeSection.classList.remove('chat-active');
+  showToast('Started a fresh chat.');
 });
 
 document.getElementById('s2PromptInput').addEventListener('keydown', (e) => {
