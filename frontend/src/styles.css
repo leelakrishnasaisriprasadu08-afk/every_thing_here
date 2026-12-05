@@ -495,6 +495,112 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   overflow: hidden;
 }
 
+/* Useful Gradient Controls & Multi-Work Land Containers */
+.ws-stats-gradient .ws-stat {
+  background: linear-gradient(145deg, rgba(22, 15, 19, 0.92), rgba(38, 22, 26, 0.85));
+  border: 1px solid rgba(255, 200, 128, 0.28);
+  box-shadow: 0 10px 24px rgba(34, 12, 16, 0.28);
+}
+
+.ws-card-gradient {
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255, 210, 118, 0.08), transparent 55%),
+    radial-gradient(100% 100% at 100% 100%, rgba(120, 208, 205, 0.08), transparent 55%),
+    rgba(18, 12, 16, 0.86) !important;
+}
+
+.ws-btn-gradient {
+  height: 42px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(95deg, #ffe776 0%, #ffa95e 48%, #78d0cd 100%);
+  color: #140c0a;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(255, 168, 92, 0.35);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+.ws-btn-gradient:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.work-land-section {
+  background: rgba(18, 11, 14, 0.52);
+  border: 1px solid rgba(255, 214, 160, 0.34);
+  border-radius: 24px;
+  padding: 16px 16px 22px;
+  box-shadow: 0 16px 36px rgba(42, 16, 22, 0.32);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.work-land-section.active-land {
+  border-color: rgba(255, 231, 118, 0.78);
+  box-shadow: 0 0 0 1px rgba(255, 231, 118, 0.35), 0 18px 42px rgba(42, 16, 22, 0.4);
+}
+
+.work-land-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255, 231, 118, 0.16) 0%, rgba(255, 148, 84, 0.14) 55%, rgba(120, 208, 205, 0.14) 100%);
+  border: 1px solid rgba(255, 214, 160, 0.28);
+  color: #f8f2ec;
+}
+
+.work-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffe776, #ffa75e);
+  color: #180e0a;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.work-land-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 0;
+  color: #321614;
+  font-size: 12px;
+  font-weight: 700;
+}
+.step-connector-bar {
+  width: 3px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe776, #ff8f54, #78d0cd);
+}
+
+@media (max-width: 780px) {
+  #addIslandModelForm,
+  #page-workspace .ws-row {
+    grid-template-columns: 1fr !important;
+  }
+  #targetWorkSelect,
+  #islandModelScope {
+    width: 100% !important;
+  }
+}
+
 .mc-sunset-sun {
   position: absolute;
   top: 22px;
@@ -525,22 +631,26 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 .mc-cloud.c1 { top: 30px; left: 8%; width: 64px; animation-duration: 30s; }
 .mc-cloud.c2 { top: 68px; left: 48%; width: 48px; animation-duration: 38s; animation-delay: -12s; }
 
+/* Land Flipped 25 Degrees Up */
 .voxel-island-stage {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: min(760px, 100%);
+  margin: 0 auto;
   transform-style: preserve-3d;
-  transform: rotateX(11deg) rotateY(-6deg);
+  transform: rotateX(25deg) rotateY(-8deg);
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   animation: island-bob-3d 5.2s ease-in-out infinite;
 }
 
 .voxel-viewport:hover .voxel-island-stage {
-  transform: rotateX(8deg) rotateY(-2deg);
+  transform: rotateX(22deg) rotateY(-3deg);
 }
 
+/* Same-Color Land with Differentiated Shades (Top Sunlit Terracotta -> Deep Underside Shadow) */
 .voxel-platform-top {
   position: relative;
   z-index: 4;
@@ -549,25 +659,32 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 224, 140, 0.08) 0 18px,
-      rgba(0, 0, 0, 0.09) 18px 36px
+      rgba(255, 236, 200, 0.09) 0 22px,
+      rgba(95, 36, 8, 0.08) 22px 44px
     ),
     repeating-linear-gradient(
       0deg,
-      rgba(255, 255, 255, 0.04) 0 18px,
-      rgba(0, 0, 0, 0.07) 18px 36px
+      rgba(255, 236, 200, 0.07) 0 22px,
+      rgba(95, 36, 8, 0.08) 22px 44px
     ),
-    linear-gradient(180deg, #67cc43 0%, #4ea832 62%, #3a7f24 100%);
-  border: 3px solid #254c16;
+    linear-gradient(145deg, #f3ae74 0%, #e18d4e 52%, #cc7236 100%);
+  border: 3px solid #8c451b;
   box-shadow:
-    inset 0 4px 0 #a4f06c,
-    inset 0 -7px 0 #2b6319,
-    11px 11px 0 #264818;
-  padding: 40px 20px 24px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 36px 28px;
+    inset 0 4px 0 #ffd0a1,
+    inset 0 -7px 0 #ad5624,
+    12px 14px 0 #9e4c1f;
+  padding: 34px 24px 28px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 34px 36px;
+  place-items: center;
+}
+
+@media (max-width: 640px) {
+  .voxel-platform-top {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
 }
 
 .voxel-layer-dirt,
@@ -579,59 +696,58 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 .voxel-layer-dirt {
-  width: 95%;
+  width: 94%;
   height: 24px;
   margin-top: 6px;
   background:
     repeating-linear-gradient(
       90deg,
-      #845836 0 18px,
-      #6f482a 18px 36px,
-      #5f3b21 36px 54px
+      #bf6731 0 20px,
+      #ac5825 20px 40px,
+      #96491c 40px 60px
     );
-  border: 3px solid #3a2413;
+  border: 3px solid #6b3110;
   box-shadow:
-    inset 0 4px 0 #4f8c2c,
-    inset 0 6px 0 #996942,
-    10px 8px 0 #2d1a0d;
+    inset 0 4px 0 #d67a3f,
+    11px 10px 0 #6e310f;
 }
 
 .voxel-layer-stone-a {
-  width: 80%;
+  width: 78%;
   height: 20px;
   margin-top: 4px;
   background:
     repeating-linear-gradient(
       90deg,
-      #64616a 0 20px,
-      #514f57 20px 40px,
-      #434149 40px 60px
+      #91461a 0 20px,
+      #7d3912 20px 40px,
+      #6b2f0d 40px 60px
     );
-  border: 3px solid #27252b;
-  box-shadow: inset 0 2px 0 #7b7782, 9px 7px 0 #1e1b21;
+  border: 3px solid #4e2007;
+  box-shadow: inset 0 2px 0 #a85422, 9px 8px 0 #471d06;
 }
 
 .voxel-layer-stone-b {
-  width: 56%;
+  width: 54%;
   height: 17px;
   margin-top: 3px;
   background:
     repeating-linear-gradient(
       90deg,
-      #4e4c54 0 16px,
-      #3d3b42 16px 32px
+      #692f0f 0 16px,
+      #542309 16px 32px
     );
-  border: 3px solid #201e24;
-  box-shadow: 7px 5px 0 #161419;
+  border: 3px solid #3a1604;
+  box-shadow: 7px 6px 0 #331304;
 }
 
 .voxel-layer-tip {
-  width: 26%;
+  width: 24%;
   height: 13px;
   margin-top: 2px;
-  background: #38363c;
-  border: 3px solid #1c1a20;
-  box-shadow: 6px 5px 0 #121015;
+  background: #421a06;
+  border: 3px solid #290e02;
+  box-shadow: 6px 5px 0 #210b02;
 }
 
 .voxel-shadow {
@@ -643,16 +759,20 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   animation: shadow-pulse 5.2s ease-in-out infinite;
 }
 
-/* Individual 3D Station on the Island */
+/* 4-Corner Station + Empty Corner Slot */
 .mc-station {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 172px;
-  padding-top: 30px;
+  width: 100%;
+  max-width: 250px;
+  padding: 28px 10px 10px;
+  border-radius: 10px;
+  background: rgba(94, 38, 12, 0.22);
+  border: 1.5px solid rgba(255, 224, 178, 0.28);
   transform-style: preserve-3d;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
   animation: mc-drop-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
@@ -660,13 +780,41 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   transform: translateZ(14px) translateY(-4px);
 }
 
+.mc-corner-badge {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-family: "Courier New", monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 240, 214, 0.72);
+  letter-spacing: 0.04em;
+}
+
+.mc-empty-corner {
+  width: 100%;
+  max-width: 250px;
+  height: 122px;
+  border: 2px dashed rgba(255, 226, 185, 0.35);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: rgba(74, 28, 10, 0.78);
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(255, 232, 198, 0.14);
+}
+
 .mc-nametag {
   position: absolute;
-  top: -6px;
+  top: -10px;
   left: 50%;
   transform: translateX(-50%) translateZ(26px);
-  background: rgba(16, 12, 18, 0.9);
-  border: 2px solid rgba(255, 224, 130, 0.65);
+  background: rgba(16, 12, 18, 0.92);
+  border: 2px solid rgba(255, 224, 130, 0.72);
   color: #ffe776;
   font-family: "Courier New", monospace;
   font-size: 11px;
@@ -697,9 +845,68 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 10px;
-  height: 84px;
+  gap: 8px;
+  height: 82px;
   transform-style: preserve-3d;
+}
+.mc-station[data-corner="right"] .mc-scene {
+  flex-direction: row-reverse;
+}
+
+/* Seated Rig: 3D Blocky Chair + Seated Human */
+.mc-seat-rig {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  transform-style: preserve-3d;
+}
+
+.mc-chair {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transform-style: preserve-3d;
+  margin-right: -20px;
+  z-index: 1;
+}
+.mc-station[data-corner="right"] .mc-chair {
+  align-items: flex-end;
+  margin-right: 0;
+  margin-left: -20px;
+}
+
+.mc-chair-back-cube {
+  --w: 7px;
+  --h: 24px;
+  --d: 20px;
+  --c-front: #8f572c;
+  --c-top: #b3733e;
+  --c-right: #693e1d;
+  margin-bottom: -4px;
+}
+
+.mc-chair-seat-cube {
+  --w: 22px;
+  --h: 6px;
+  --d: 20px;
+  --c-front: #a46736;
+  --c-top: #c7824a;
+  --c-right: #7b4a22;
+}
+
+.mc-chair-legs {
+  width: 20px;
+  display: flex;
+  justify-content: space-between;
+  transform-style: preserve-3d;
+}
+.mc-chair-leg-cube {
+  --w: 5px;
+  --h: 12px;
+  --d: 6px;
+  --c-front: #6e411e;
+  --c-top: #8f572c;
+  --c-right: #4f2c12;
 }
 
 /* Reusable 3D Voxel Cube */
@@ -741,9 +948,10 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   transform: translate(-50%, -50%) rotateY(90deg) translateZ(calc(var(--w) / 2));
 }
 
-/* 3D Blocky Minecraft Human */
+/* 3D Blocky Minecraft Human (Sitting Pose in Chair) */
 .mc-human {
   position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -751,10 +959,14 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.mc-human.seated {
+  margin-bottom: 6px;
+}
+
 .mc-head-cube {
-  --w: 22px;
-  --h: 22px;
-  --d: 22px;
+  --w: 20px;
+  --h: 20px;
+  --d: 20px;
   --c-front: var(--mc-skin, #e5b887);
   --c-top: var(--mc-hair, #3d2817);
   --c-right: var(--mc-skin-dark, #c89662);
@@ -771,7 +983,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 .mc-head-cube .front::after {
   content: "";
   position: absolute;
-  top: 9px;
+  top: 8px;
   width: 4px;
   height: 4px;
   background: #1b2a4a;
@@ -789,8 +1001,8 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 .mc-torso-cube {
-  --w: 20px;
-  --h: 22px;
+  --w: 18px;
+  --h: 20px;
   --d: 12px;
   --c-front: var(--mc-shirt, #38b6ff);
   --c-top: var(--mc-shirt, #38b6ff);
@@ -803,32 +1015,36 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 .mc-arm-cube {
-  --w: 7px;
-  --h: 20px;
-  --d: 8px;
+  --w: 6px;
+  --h: 17px;
+  --d: 7px;
   --c-front: var(--mc-skin, #e5b887);
   --c-top: var(--mc-shirt, #38b6ff);
   --c-right: var(--mc-skin-dark, #c89662);
   transform-origin: 50% 2px;
+  transform: rotateX(48deg);
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mc-arm-cube .front,
 .mc-arm-cube .right {
-  box-shadow: inset 0 6px 0 var(--mc-shirt, #38b6ff);
+  box-shadow: inset 0 5px 0 var(--mc-shirt, #38b6ff);
 }
 .mc-arm-cube.left { margin-right: 1px; }
 .mc-arm-cube.right { margin-left: 1px; }
 
+/* Seated Bent Legs resting on chair seat */
 .mc-legs {
   display: flex;
   gap: 2px;
   transform-style: preserve-3d;
+  transform-origin: top center;
+  transform: rotateX(74deg) translateY(-2px);
 }
 
 .mc-leg-cube {
-  --w: 9px;
-  --h: 18px;
-  --d: 10px;
+  --w: 8px;
+  --h: 14px;
+  --d: 9px;
   --c-front: var(--mc-pants, #2d3e73);
   --c-top: var(--mc-pants, #2d3e73);
   --c-right: var(--mc-pants-dark, #1c284d);
@@ -838,7 +1054,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   box-shadow: inset 0 -4px 0 #171418;
 }
 
-/* 3D Blocky Wooden Table + Monitor + Keyboard + Mug */
+/* 3D Blocky Wooden Table + Monitor + Mug */
 .mc-table {
   display: flex;
   flex-direction: column;
@@ -879,7 +1095,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 .mc-table-top-cube {
-  --w: 48px;
+  --w: 46px;
   --h: 8px;
   --d: 26px;
   --c-front: #a46f3c;
@@ -896,7 +1112,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 
 .mc-table-leg-cube {
   --w: 7px;
-  --h: 20px;
+  --h: 19px;
   --d: 7px;
   --c-front: #7b5028;
   --c-top: #a46f3c;
@@ -905,8 +1121,8 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 
 .mc-bubble {
   margin-top: 8px;
-  background: rgba(18, 12, 16, 0.88);
-  border: 1px solid rgba(255, 224, 165, 0.25);
+  background: rgba(18, 12, 16, 0.9);
+  border: 1px solid rgba(255, 224, 165, 0.28);
   padding: 4px 8px;
   font-size: 10.5px;
   color: #f4ece4;
@@ -922,8 +1138,11 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   animation: mc-idle-breathe 2.8s ease-in-out infinite;
 }
 
+.mc-station[data-state="working"] {
+  border-color: rgba(255, 231, 118, 0.85);
+}
 .mc-station[data-state="working"] .mc-human {
-  transform: translateZ(6px) rotateX(6deg);
+  transform: translateZ(5px) rotateX(8deg);
 }
 .mc-station[data-state="working"] .mc-arm-cube.left {
   animation: mc-type-3d-left 0.24s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
@@ -947,6 +1166,9 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
   color: #ffe776;
 }
 
+.mc-station[data-state="done"] {
+  border-color: rgba(134, 202, 138, 0.75);
+}
 .mc-station[data-state="done"] .mc-human {
   animation: mc-done-hop-3d 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1;
 }
@@ -969,8 +1191,8 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 @keyframes island-bob-3d {
-  0%, 100% { transform: rotateX(11deg) rotateY(-6deg) translateY(0px); }
-  50% { transform: rotateX(12deg) rotateY(-4deg) translateY(-8px); }
+  0%, 100% { transform: rotateX(25deg) rotateY(-8deg) translateY(0px); }
+  50% { transform: rotateX(26deg) rotateY(-6deg) translateY(-7px); }
 }
 
 @keyframes shadow-pulse {
@@ -989,13 +1211,13 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 }
 
 @keyframes mc-type-3d-left {
-  0% { transform: rotateX(48deg) rotateZ(-10deg); }
-  100% { transform: rotateX(78deg) rotateZ(-4deg); }
+  0% { transform: rotateX(56deg) rotateZ(-8deg); }
+  100% { transform: rotateX(82deg) rotateZ(-2deg); }
 }
 
 @keyframes mc-type-3d-right {
-  0% { transform: rotateX(78deg) rotateZ(4deg); }
-  100% { transform: rotateX(48deg) rotateZ(10deg); }
+  0% { transform: rotateX(82deg) rotateZ(2deg); }
+  100% { transform: rotateX(56deg) rotateZ(8deg); }
 }
 
 @keyframes mc-head-bob-3d {
@@ -1005,7 +1227,7 @@ html.entrance-s2 .section-two .hl-mask { overflow: hidden; }
 
 @keyframes mc-done-hop-3d {
   0% { transform: translateY(0) rotateY(0deg); }
-  45% { transform: translateY(-16px) rotateY(18deg); }
+  45% { transform: translateY(-14px) rotateY(16deg); }
   100% { transform: translateY(0) rotateY(0deg); }
 }
 

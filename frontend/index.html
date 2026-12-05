@@ -489,35 +489,55 @@
         </div>
       </section>
 
-      <!-- PAGE 6: EXECUTION WORKSPACE (Model Islands + Compared Path + Failover) -->
+      <!-- PAGE 6: EXECUTION WORKSPACE (25° 3D Multi-Land Pipeline + 4-Corner Seated Workers) -->
       <section class="view-page workspace-page" id="page-workspace">
         <div class="ws-container">
-          <h2>Execution Workspace · Model Islands</h2>
-          <p class="ws-sub">Add up to 12 models, watch each model work on its own animated island with name tags, and verify Expected vs. Actual output.</p>
+          <h2>Execution Workspace · 3D Pipeline Lands</h2>
+          <p class="ws-sub">Each work step renders a 25° tilted 3D floating land with seated human workers at the 4 corners. Add any number of models per work, or add another work for next steps.</p>
 
-          <!-- Add Model + Goal Bar -->
-          <div class="ws-card" style="margin-bottom:18px;">
-            <form id="addIslandModelForm" class="ws-row" style="grid-template-columns: 1fr auto auto;">
-              <input id="islandModelName" type="text" class="ws-input" placeholder="Enter model name (e.g. llama3.2, gpt-4o, gemini-2.0-flash)" required />
+          <!-- Useful Gradient Overview Metrics -->
+          <div class="ws-stats ws-stats-gradient">
+            <div class="ws-stat">
+              <span>Work Lands (Steps)</span>
+              <strong id="statLands">1</strong>
+            </div>
+            <div class="ws-stat">
+              <span>Seated Models</span>
+              <strong id="statModels">4</strong>
+            </div>
+            <div class="ws-stat">
+              <span>Pipeline Progress</span>
+              <strong id="statProgress">Idle · 0%</strong>
+              <div class="graph-track" style="margin-top:6px;"><div class="graph-fill" id="execPipelineBar" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <!-- Add Model + Work Step / Next-Land Controls -->
+          <div class="ws-card ws-card-gradient" style="margin-bottom:18px;">
+            <form id="addIslandModelForm" class="ws-row" style="grid-template-columns: auto 1fr auto auto;">
+              <select id="targetWorkSelect" class="ws-input" style="width:170px;" aria-label="Target Work Land"></select>
+              <input id="islandModelName" type="text" class="ws-input" placeholder="Model name (e.g. llama3.2, gpt-4o, claude-3.7)" required />
               <select id="islandModelScope" class="ws-input" style="width:140px;">
                 <option value="Local">Local (Private)</option>
                 <option value="Cloud">Cloud (Proxy)</option>
               </select>
-              <button type="submit" class="ws-btn-outline">+ Add Model Island</button>
+              <button type="submit" class="ws-btn-outline">+ Add Model</button>
             </form>
 
-            <div class="ws-row" style="grid-template-columns: 1fr auto; margin-top:4px;">
-              <input id="execGoalInput" type="text" class="ws-input" value="Build SaaS Landing Page + FastAPI Auth + Security Docs" placeholder="Describe work goal to execute..." />
-              <button type="button" class="ws-btn-primary" id="runExecWorkspaceBtn" style="padding:0 24px;">Execute Work</button>
+            <div class="ws-row" style="grid-template-columns: 1fr auto auto; margin-top:4px;">
+              <input id="execGoalInput" type="text" class="ws-input" value="Security Audit + FastAPI Auth Harden" placeholder="Describe work step goal (adds a new Land for next steps)..." />
+              <button type="button" class="ws-btn-outline" id="addWorkLandBtn">+ Add Work Land</button>
+              <button type="button" class="ws-btn-gradient" id="runExecWorkspaceBtn" style="padding:0 24px;">Execute All Lands</button>
             </div>
             <div class="preset-row">
               <button type="button" class="ws-btn-ghost preset-btn" data-preset="Build SaaS Landing Page + FastAPI Auth + Security Docs">SaaS Fullstack</button>
               <button type="button" class="ws-btn-ghost preset-btn" data-preset="Security Audit + AST Scan + Threat Model Report">Security Audit</button>
               <button type="button" class="ws-btn-ghost preset-btn" data-preset="ETL Data Pipeline + Schema Mapping + QA Verification">Data Pipeline</button>
+              <button type="button" class="ws-btn-ghost preset-btn" data-preset="Deploy Staging + Smoke Verifier + Rollback Check">Deploy &amp; Verify</button>
             </div>
           </div>
 
-          <!-- Dynamic Model Islands Grid -->
+          <!-- Dynamic Multi-Work 3D Floating Lands -->
           <div class="islands-grid" id="modelIslandsGrid"></div>
 
           <!-- Compared Path + Live Execution Stream -->

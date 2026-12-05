@@ -721,13 +721,20 @@ document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
   showToast('Chat history cleared.');
 });
 
-// 11d. Execution Workspace — 3D Minecraft-Style Voxel Floating Island (Blocky Humans + Tables)
-const islandModels = [
-  { id: 'isl-1', name: 'llama3.2', scope: 'Local' },
-  { id: 'isl-2', name: 'deepseek-coder', scope: 'Local' },
-  { id: 'isl-3', name: 'gemini-2.0-flash', scope: 'Cloud' },
-  { id: 'isl-4', name: 'ast-verifier', scope: 'Local' },
+// 11d. Execution Workspace — 25° 3D Multi-Land Pipeline (4-Corner Seated Workers + Next-Step Lands)
+const workspaceWorks = [
+  {
+    id: 'work-1',
+    title: 'Build SaaS Landing Page + FastAPI Auth',
+    models: [
+      { id: 'isl-1', name: 'llama3.2', scope: 'Local' },
+      { id: 'isl-2', name: 'deepseek-coder', scope: 'Local' },
+      { id: 'isl-3', name: 'gemini-2.0-flash', scope: 'Cloud' },
+      { id: 'isl-4', name: 'ast-verifier', scope: 'Local' },
+    ],
+  },
 ];
+let activeWorkId = 'work-1';
 
 const mcPalettes = [
   { skin: '#e5b887', skinDark: '#c49360', hair: '#3d2817', shirt: '#38b6ff', shirtDark: '#2188c7', pants: '#2d3e73', pantsDark: '#1c284d' },
@@ -736,65 +743,81 @@ const mcPalettes = [
   { skin: '#8d5524', skinDark: '#6b3e17', hair: '#141414', shirt: '#ff8fb1', shirtDark: '#cc6081', pants: '#2c2c38', pantsDark: '#1b1b24' },
 ];
 
-const humorIdle = ['☕ Sipping tokens...', '🧘 Meditating on weights...', '🛋️ Chilling on grass block...'];
-const humorWork = ['🔥 Typing at 9000 WPM!', '⚡ Overclocking 3D blocks!', '🧠 Crafting clean code...'];
-const humorDone = ['😎 Nailed it! 100/100', '🎉 Clean build! GG!', '✅ Zero leaks, zero bugs!'];
+const cornerLabels = ['NW Corner', 'NE Corner', 'SW Corner', 'SE Corner'];
+const humorIdle = ['☕ Sipping tokens...', '🧘 Thinking in chair...', '🪑 Chilling at corner...', '⌨️ Ready to code!'];
+const humorWork = ['🔥 Typing at 9000 WPM!', '⚡ Crafting logic...', '🧠 Syncing blocks!', '💻 Solving corner task!'];
+const humorDone = ['😎 Nailed it! 100/100', '🎉 Step complete! GG!', '✅ Clean & verified!', '🚀 Next land ready!'];
 
 function mcCube(cls) {
   return `<div class="mc-cube ${cls}"><div class="mc-face front"></div><div class="mc-face top"></div><div class="mc-face right"></div></div>`;
 }
 
-function renderModelIslands() {
-  const grid = document.getElementById('modelIslandsGrid');
-  if (!grid) return;
+function renderStationHtml(m, cornerIdx, workId) {
+  const pal = mcPalettes[cornerIdx % mcPalettes.length];
+  const styleVars = `--mc-skin:${pal.skin};--mc-skin-dark:${pal.skinDark};--mc-hair:${pal.hair};--mc-shirt:${pal.shirt};--mc-shirt-dark:${pal.shirtDark};--mc-pants:${pal.pants};--mc-pants-dark:${pal.pantsDark}`;
+  const side = cornerIdx % 2 === 0 ? 'left' : 'right';
 
-  const stationsHtml = islandModels.length
-    ? islandModels
-        .map((m, idx) => {
-          const pal = mcPalettes[idx % mcPalettes.length];
-          const styleVars = `--mc-skin:${pal.skin};--mc-skin-dark:${pal.skinDark};--mc-hair:${pal.hair};--mc-shirt:${pal.shirt};--mc-shirt-dark:${pal.shirtDark};--mc-pants:${pal.pants};--mc-pants-dark:${pal.pantsDark}`;
-          return `<div class="mc-station" data-island-id="${escapeHtml(m.id)}" data-state="idle" style="${styleVars}">
-            <div class="mc-nametag">
-              <span>${escapeHtml(m.name)} · ${escapeHtml(m.scope)}</span>
-              <button type="button" class="island-remove" data-rm-island="${escapeHtml(m.id)}" aria-label="Remove model">&times;</button>
-            </div>
-            <div class="mc-scene">
-              <div class="mc-human" aria-hidden="true">
-                ${mcCube('mc-head-cube')}
-                <div class="mc-torso-row">
-                  ${mcCube('mc-arm-cube left')}
-                  ${mcCube('mc-torso-cube')}
-                  ${mcCube('mc-arm-cube right')}
-                </div>
-                <div class="mc-legs">
-                  ${mcCube('mc-leg-cube')}
-                  ${mcCube('mc-leg-cube')}
-                </div>
-              </div>
-              <div class="mc-table" aria-hidden="true">
-                <div class="mc-desk-props">
-                  ${mcCube('mc-monitor-cube')}
-                  ${mcCube('mc-mug-cube')}
-                </div>
-                ${mcCube('mc-table-top-cube')}
-                <div class="mc-table-legs">
-                  ${mcCube('mc-table-leg-cube')}
-                  ${mcCube('mc-table-leg-cube')}
-                </div>
-              </div>
-            </div>
-            <div class="mc-bubble">${humorIdle[idx % humorIdle.length]}</div>
-          </div>`;
-        })
-        .join('')
-    : '<div class="ws-note" style="color:#fff">No 3D blocky models on the island yet — add one above!</div>';
+  return `<div class="mc-station" data-island-id="${escapeHtml(m.id)}" data-work-id="${escapeHtml(workId)}" data-corner="${side}" data-state="idle" style="${styleVars}">
+    <span class="mc-corner-badge">${cornerLabels[cornerIdx % 4]}</span>
+    <div class="mc-nametag">
+      <span>${escapeHtml(m.name)} · ${escapeHtml(m.scope)}</span>
+      <button type="button" class="island-remove" data-rm-work="${escapeHtml(workId)}" data-rm-island="${escapeHtml(m.id)}" aria-label="Remove model">&times;</button>
+    </div>
+    <div class="mc-scene">
+      <div class="mc-seat-rig" aria-hidden="true">
+        <div class="mc-chair">
+          ${mcCube('mc-chair-back-cube')}
+          ${mcCube('mc-chair-seat-cube')}
+          <div class="mc-chair-legs">
+            ${mcCube('mc-chair-leg-cube')}
+            ${mcCube('mc-chair-leg-cube')}
+          </div>
+        </div>
+        <div class="mc-human seated">
+          ${mcCube('mc-head-cube')}
+          <div class="mc-torso-row">
+            ${mcCube('mc-arm-cube left')}
+            ${mcCube('mc-torso-cube')}
+            ${mcCube('mc-arm-cube right')}
+          </div>
+          <div class="mc-legs">
+            ${mcCube('mc-leg-cube')}
+            ${mcCube('mc-leg-cube')}
+          </div>
+        </div>
+      </div>
+      <div class="mc-table" aria-hidden="true">
+        <div class="mc-desk-props">
+          ${mcCube('mc-monitor-cube')}
+          ${mcCube('mc-mug-cube')}
+        </div>
+        ${mcCube('mc-table-top-cube')}
+        <div class="mc-table-legs">
+          ${mcCube('mc-table-leg-cube')}
+          ${mcCube('mc-table-leg-cube')}
+        </div>
+      </div>
+    </div>
+    <div class="mc-bubble">${humorIdle[cornerIdx % humorIdle.length]}</div>
+  </div>`;
+}
 
-  grid.innerHTML = `<div class="voxel-viewport">
+function renderCornerChunkHtml(modelsSlice, workId, chunkLabel) {
+  const slots = [0, 1, 2, 3].map((slotIdx) => {
+    const m = modelsSlice[slotIdx];
+    if (m) return renderStationHtml(m, slotIdx, workId);
+    return `<div class="mc-empty-corner">
+      <span>${cornerLabels[slotIdx]}</span>
+      <small>Open Chair · + Add Model</small>
+    </div>`;
+  });
+
+  return `<div class="voxel-viewport">
     <div class="mc-sunset-sun" aria-hidden="true"></div>
     <div class="mc-cloud c1" aria-hidden="true"></div>
     <div class="mc-cloud c2" aria-hidden="true"></div>
-    <div class="voxel-island-stage">
-      <div class="voxel-platform-top">${stationsHtml}</div>
+    <div class="voxel-island-stage" title="${escapeHtml(chunkLabel)}">
+      <div class="voxel-platform-top">${slots.join('')}</div>
       <div class="voxel-layer-dirt"></div>
       <div class="voxel-layer-stone-a"></div>
       <div class="voxel-layer-stone-b"></div>
@@ -802,12 +825,91 @@ function renderModelIslands() {
       <div class="voxel-shadow"></div>
     </div>
   </div>`;
+}
+
+function syncWorkspaceSelectAndStats() {
+  const select = document.getElementById('targetWorkSelect');
+  if (select) {
+    select.innerHTML = workspaceWorks
+      .map((w, idx) => `<option value="${escapeHtml(w.id)}" ${w.id === activeWorkId ? 'selected' : ''}>Step ${idx + 1}: ${escapeHtml(w.title.slice(0, 20))}</option>`)
+      .join('');
+  }
+  const totalModels = workspaceWorks.reduce((sum, w) => sum + w.models.length, 0);
+  const statLands = document.getElementById('statLands');
+  const statModels = document.getElementById('statModels');
+  if (statLands) statLands.textContent = String(workspaceWorks.length);
+  if (statModels) statModels.textContent = String(totalModels);
+}
+
+function renderModelIslands() {
+  const grid = document.getElementById('modelIslandsGrid');
+  if (!grid) return;
+  syncWorkspaceSelectAndStats();
+
+  grid.innerHTML = workspaceWorks
+    .map((work, wIdx) => {
+      const chunks = [];
+      for (let i = 0; i < Math.max(1, work.models.length); i += 4) {
+        chunks.push(work.models.slice(i, i + 4));
+      }
+      const isActive = work.id === activeWorkId;
+      const landChunksHtml = chunks
+        .map((slice, cIdx) => renderCornerChunkHtml(slice, work.id, `Step ${wIdx + 1} · Platform ${cIdx + 1}`))
+        .join('<div class="step-connector"><span class="step-connector-bar"></span><span>+4 Overflow Corner Land</span></div>');
+
+      const connector = wIdx > 0
+        ? `<div class="step-connector"><span class="step-connector-bar"></span><span>Next Step Land → Work #${wIdx + 1}</span></div>`
+        : '';
+
+      return `${connector}<div class="work-land-section ${isActive ? 'active-land' : ''}" data-work-section="${escapeHtml(work.id)}">
+        <div class="work-land-header">
+          <div>
+            <span class="work-step-pill">Work #${wIdx + 1} · Step ${wIdx + 1}</span>
+            <strong style="margin-left:8px;font-size:15px;">${escapeHtml(work.title)}</strong>
+            <div class="ws-note" style="margin-top:4px;color:#eadfd4;">${work.models.length} seated model(s) across ${chunks.length} 25° 4-corner land(s)</div>
+          </div>
+          <div class="work-land-actions">
+            <button type="button" class="ws-btn-ghost" data-select-work="${escapeHtml(work.id)}" style="padding:0 12px;color:#f5ece3;">${isActive ? '✓ Target Land' : 'Select Target'}</button>
+            <button type="button" class="ws-btn-outline" data-run-work="${escapeHtml(work.id)}" style="height:34px;font-size:12.5px;">Run Step ${wIdx + 1}</button>
+            ${workspaceWorks.length > 1 ? `<button type="button" class="ws-btn-ghost" data-remove-work="${escapeHtml(work.id)}" style="padding:0 10px;color:#ff9bb8;">&times;</button>` : ''}
+          </div>
+        </div>
+        ${landChunksHtml}
+      </div>`;
+    })
+    .join('');
 
   grid.querySelectorAll('[data-rm-island]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const idx = islandModels.findIndex((m) => m.id === btn.dataset.rmIsland);
+      const work = workspaceWorks.find((w) => w.id === btn.dataset.rmWork);
+      if (!work) return;
+      const idx = work.models.findIndex((m) => m.id === btn.dataset.rmIsland);
       if (idx !== -1) {
-        islandModels.splice(idx, 1);
+        work.models.splice(idx, 1);
+        renderModelIslands();
+      }
+    });
+  });
+
+  grid.querySelectorAll('[data-select-work]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeWorkId = btn.dataset.selectWork;
+      renderModelIslands();
+    });
+  });
+
+  grid.querySelectorAll('[data-run-work]').forEach((btn) => {
+    btn.addEventListener('click', () => runWorksAnimation([btn.dataset.runWork]));
+  });
+
+  grid.querySelectorAll('[data-remove-work]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = workspaceWorks.findIndex((w) => w.id === btn.dataset.removeWork);
+      if (idx !== -1 && workspaceWorks.length > 1) {
+        workspaceWorks.splice(idx, 1);
+        if (!workspaceWorks.some((w) => w.id === activeWorkId)) {
+          activeWorkId = workspaceWorks[0].id;
+        }
         renderModelIslands();
       }
     });
@@ -815,19 +917,40 @@ function renderModelIslands() {
 }
 renderModelIslands();
 
+document.getElementById('targetWorkSelect')?.addEventListener('change', (e) => {
+  activeWorkId = e.target.value;
+  renderModelIslands();
+});
+
 document.getElementById('addIslandModelForm')?.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (islandModels.length >= 12) {
-    showToast('Maximum 12 models allowed per work!');
+  const targetWork = workspaceWorks.find((w) => w.id === activeWorkId) || workspaceWorks[0];
+  if (!targetWork) return;
+  if (targetWork.models.length >= 12) {
+    showToast('Maximum 12 models per work step (3 four-corner lands)!');
     return;
   }
   const name = document.getElementById('islandModelName').value.trim();
   const scope = document.getElementById('islandModelScope').value;
   if (!name) return;
-  islandModels.push({ id: `isl-${Date.now()}`, name, scope });
-  e.target.reset();
+  targetWork.models.push({ id: `isl-${Date.now()}`, name, scope });
+  document.getElementById('islandModelName').value = '';
   renderModelIslands();
-  showToast(`Placed ${name} at a 3D blocky table (${islandModels.length}/12).`);
+  const extraLandMsg = targetWork.models.length > 4 ? ' (auto-placed on corner land)' : '';
+  showToast(`Seated ${name} at a corner chair in ${targetWork.title.slice(0, 22)}${extraLandMsg}.`);
+});
+
+document.getElementById('addWorkLandBtn')?.addEventListener('click', () => {
+  const goal = document.getElementById('execGoalInput').value.trim() || `Next Step Work #${workspaceWorks.length + 1}`;
+  const newId = `work-${Date.now()}`;
+  const starterModels = [
+    { id: `isl-${Date.now()}-1`, name: 'llama3.2', scope: 'Local' },
+    { id: `isl-${Date.now()}-2`, name: 'ast-verifier', scope: 'Local' },
+  ];
+  workspaceWorks.push({ id: newId, title: goal, models: starterModels });
+  activeWorkId = newId;
+  renderModelIslands();
+  showToast(`Added Step ${workspaceWorks.length} floating land: "${goal}"`);
 });
 
 document.querySelectorAll('.preset-btn').forEach((btn) => {
@@ -836,38 +959,70 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
   });
 });
 
-document.getElementById('runExecWorkspaceBtn')?.addEventListener('click', () => {
-  if (islandModels.length === 0) {
-    showToast('Add at least 1 model to the 3D floating island first!');
+function runWorksAnimation(workIds) {
+  const consoleEl = document.getElementById('execConsole');
+  const progressBar = document.getElementById('execPipelineBar');
+  const progressStat = document.getElementById('statProgress');
+
+  const stationsAll = workIds.flatMap((id) =>
+    Array.from(document.querySelectorAll(`.mc-station[data-work-id="${id}"]`))
+  );
+  if (stationsAll.length === 0) {
+    showToast('Add at least 1 seated model before running!');
     return;
   }
-  const goal = document.getElementById('execGoalInput').value.trim() || 'Untitled Work';
-  const consoleEl = document.getElementById('execConsole');
-  const stations = Array.from(document.querySelectorAll('.mc-station'));
 
-  consoleEl.textContent = `[00:00] Launching ${stations.length} 3D blocky workers on the floating island for: "${goal}"\n[00:00] RAM Guard: Local slots bounded, Cloud parallel enabled.\n`;
-  stations.forEach((s, idx) => {
-    setTimeout(() => {
-      s.setAttribute('data-state', 'working');
-      s.querySelector('.mc-bubble').textContent = humorWork[idx % humorWork.length];
-    }, idx * 90);
-  });
+  consoleEl.textContent = `[00:00] Starting 3D Multi-Land Pipeline across ${workIds.length} work step(s), ${stationsAll.length} seated worker(s)...\n`;
+  stationsAll.forEach((s) => s.setAttribute('data-state', 'idle'));
+  if (progressBar) progressBar.style.width = '12%';
+  if (progressStat) progressStat.textContent = 'Running · 12%';
 
-  stations.forEach((s, idx) => {
-    const delay = 750 + idx * 450;
+  let timeCursor = 0;
+  let completedCount = 0;
+
+  workIds.forEach((wId, wIdx) => {
+    const workObj = workspaceWorks.find((w) => w.id === wId);
+    const workStations = Array.from(document.querySelectorAll(`.mc-station[data-work-id="${wId}"]`));
+    const stepStart = timeCursor;
+
     setTimeout(() => {
-      s.setAttribute('data-state', 'done');
-      s.querySelector('.mc-bubble').textContent = humorDone[idx % humorDone.length];
-      const tag = s.querySelector('.mc-nametag span').textContent;
-      consoleEl.textContent += `[+${(delay / 1000).toFixed(2)}s] ${tag}: ${s.querySelector('.mc-bubble').textContent}\n`;
+      consoleEl.textContent += `[+${(stepStart / 1000).toFixed(2)}s] Step ${wIdx + 1} Land active: "${workObj ? workObj.title : wId}"\n`;
       consoleEl.scrollTop = consoleEl.scrollHeight;
-      if (idx === stations.length - 1) {
-        consoleEl.textContent += `[DONE] All ${stations.length} 3D blocky workers finished & Verifier-signed.\n`;
+    }, stepStart);
+
+    workStations.forEach((s, idx) => {
+      setTimeout(() => {
+        s.setAttribute('data-state', 'working');
+        s.querySelector('.mc-bubble').textContent = humorWork[idx % humorWork.length];
+      }, stepStart + idx * 100);
+
+      const finishTime = stepStart + 700 + idx * 360;
+      setTimeout(() => {
+        s.setAttribute('data-state', 'done');
+        s.querySelector('.mc-bubble').textContent = humorDone[idx % humorDone.length];
+        completedCount += 1;
+        const pct = Math.round((completedCount / stationsAll.length) * 100);
+        if (progressBar) progressBar.style.width = `${pct}%`;
+        if (progressStat) progressStat.textContent = pct === 100 ? 'Verified · 100%' : `Running · ${pct}%`;
+
+        const tag = s.querySelector('.mc-nametag span').textContent;
+        consoleEl.textContent += `[+${(finishTime / 1000).toFixed(2)}s] ${tag}: ${s.querySelector('.mc-bubble').textContent}\n`;
         consoleEl.scrollTop = consoleEl.scrollHeight;
-        showToast('All 3D blocky workers finished!');
-      }
-    }, delay);
+
+        if (completedCount === stationsAll.length) {
+          consoleEl.textContent += `[DONE] All ${workIds.length} land(s) & ${stationsAll.length} seated workers finished & Verifier-signed.\n`;
+          consoleEl.scrollTop = consoleEl.scrollHeight;
+          showToast('All pipeline lands verified & complete!');
+        }
+      }, finishTime);
+    });
+
+    timeCursor += 700 + Math.max(1, workStations.length) * 360 + 200;
   });
+}
+
+document.getElementById('runExecWorkspaceBtn')?.addEventListener('click', () => {
+  runWorksAnimation(workspaceWorks.map((w) => w.id));
 });
 
 // 12. Web Animations Choreography (Section 1 + Section 2 IntersectionObserver)
