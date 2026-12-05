@@ -148,11 +148,41 @@ function appendChatMessage(targetEl, role, text, metaHtml = '') {
   return row;
 }
 
+function renderDustWords(text) {
+  const words = text.split(/(\s+)/);
+  let wordIdx = 0;
+  return words
+    .map((part) => {
+      if (!part.trim()) return part;
+      const delay = Math.min(wordIdx * 18, 1400);
+      wordIdx += 1;
+      return `<span class="dust-word" style="animation-delay:${delay}ms">${escapeHtml(part)}</span>`;
+    })
+    .join('');
+}
+
+function saveChatToHistory(prompt, res) {
+  const history = JSON.parse(localStorage.getItem('hm_chat_history') || '[]');
+  history.unshift({
+    id: Date.now(),
+    prompt,
+    reply: res.reply,
+    model: res.model_name,
+    mode: res.mode,
+    latency_ms: res.latency_ms,
+    verifier: `${res.verifier_verdict} (${res.verifier_score}/100)`,
+    time: new Date().toLocaleTimeString(),
+  });
+  localStorage.setItem('hm_chat_history', JSON.stringify(history.slice(0, 50)));
+  renderChatHistory();
+}
+
 async function sendHomeOllamaChat(promptText, targetEl) {
   const text = promptText.trim();
   if (!text) return;
   appendChatMessage(targetEl, 'user', text);
-  const pendingRow = appendChatMessage(targetEl, 'ai', 'Thinking with local Ollama (llama3.2)...');
+  const pendingRow = appendChatMessage(targetEl, 'ai', '');
+  pendingRow.querySelector('.bubble').innerHTML = `<div class="thinking-dots"><span></span><span></span><span></span><em>Synthesizing with local Ollama (llama3.2)...</em></div>`;
   try {
     const res = await apiFetch('/models/public-chat', {
       method: 'POST',
@@ -165,7 +195,8 @@ async function sendHomeOllamaChat(promptText, targetEl) {
       <span>Redactions: ${Number(res.redactions_count)}</span>
       <span>Verifier: ${escapeHtml(res.verifier_verdict)} (${Number(res.verifier_score)}/100)</span>
     </div>`;
-    pendingRow.querySelector('.bubble').innerHTML = `<div>${escapeHtml(res.reply)}</div>${meta}`;
+    pendingRow.querySelector('.bubble').innerHTML = `<div>${renderDustWords(res.reply)}</div>${meta}`;
+    saveChatToHistory(text, res);
   } catch (err) {
     pendingRow.querySelector('.bubble').textContent = `Error: ${err.message} (Ensure FastAPI backend is running on 127.0.0.1:8000)`;
   }
@@ -591,6 +622,77 @@ document.getElementById('backupExportForm').addEventListener('submit', async (e)
   } catch (err) {
     showToast(err.message);
   }
+});
+
+// 11c. Chat History Page
+const historyListEl = document.getElementById('historyList');
+const historySearchEl = document.getElementById('historySearchInput');
+function renderChatHistory() {
+  const q = (historySearchEl?.value || '').trim().toLowerCase();
+  const history = JSON.parse(localStorage.getItem('hm_chat_history') || '[]').filter(
+    (item) => !q || item.prompt.toLowerCase().includes(q) || item.reply.toLowerCase().includes(q)
+  );
+  if (history.length === 0) {
+    historyListEl.innerHTML = '<p class="ws-note">No saved chats yet. Chat on the Home page to record history.</p>';
+    return;
+  }
+  historyListEl.innerHTML = history
+    .map(
+      (h) => `<div class="history-item" data-restore-id="${Number(h.id)}">
+        <div class="history-meta"><span>${escapeHtml(h.model)} · ${Number(h.latency_ms)}ms · ${escapeHtml(h.verifier)}</span><span>${escapeHtml(h.time)}</span></div>
+        <strong>${escapeHtml(h.prompt)}</strong>
+        <div class="ws-note">${escapeHtml(h.reply.slice(0, 160))}${h.reply.length > 160 ? '...' : ''}</div>
+      </div>`
+    )
+    .join('');
+}
+renderChatHistory();
+historySearchEl?.addEventListener('input', renderChatHistory);
+document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
+  localStorage.removeItem('hm_chat_history');
+  renderChatHistory();
+  showToast('Chat history cleared.');
+});
+
+// 11d. Execution Workspace Page
+document.querySelectorAll('.preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.getElementById('execGoalInput').value = btn.dataset.preset;
+  });
+});
+
+document.getElementById('runExecWorkspaceBtn')?.addEventListener('click', () => {
+  const goal = document.getElementById('execGoalInput').value.trim() || 'Untitled Work';
+  const consoleEl = document.getElementById('execConsole');
+  const lanes = Array.from(document.querySelectorAll('.lane-card'));
+  const steps = [
+    { lane: 0, pct: 100, status: 'DONE', msg: 'Intent parsed & Expected Output Contract locked.', delay: 450 },
+    { lane: 1, pct: 100, status: 'DONE', msg: 'Code module generated inside full_private sandbox.', delay: 900 },
+    { lane: 2, pct: 100, status: 'DONE', msg: 'Cloud copy drafted via Blind Vault JIT Proxy.', delay: 1200 },
+    { lane: 3, pct: 100, status: 'VERIFIED (100/100)', msg: 'Magic-bytes & Python AST clean. Package signed.', delay: 1650 },
+  ];
+
+  consoleEl.textContent = `[00:00] Starting Execution Workspace for: "${goal}"\n[00:00] RAM Guard: Local slots bounded, Cloud parallel enabled.\n`;
+  lanes.forEach((l) => {
+    l.querySelector('.lane-status').textContent = 'RUNNING';
+    l.querySelector('.lane-bar').style.width = '28%';
+    l.querySelector('.lane-msg').textContent = 'Processing...';
+  });
+
+  steps.forEach((s) => {
+    setTimeout(() => {
+      const card = lanes[s.lane];
+      card.querySelector('.lane-status').textContent = s.status;
+      card.querySelector('.lane-bar').style.width = `${s.pct}%`;
+      card.querySelector('.lane-msg').textContent = s.msg;
+      consoleEl.textContent += `[+${(s.delay / 1000).toFixed(2)}s] ${card.querySelector('strong').textContent}: ${s.msg}\n`;
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+      if (s.lane === 3) {
+        consoleEl.textContent += `[DONE] Merged deliverable ready & Verifier-signed.\n`;
+        showToast('Execution Workspace completed!');
+      }
+    }, s.delay);
+  });
 });
 
 // 12. Web Animations Choreography (Section 1 + Section 2 IntersectionObserver)

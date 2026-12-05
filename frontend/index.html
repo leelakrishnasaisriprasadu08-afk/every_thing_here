@@ -42,10 +42,13 @@
 
       <nav class="sidebar-nav">
         <button type="button" class="side-link active" data-page="home">
-          <span>Home &amp; Live Reasoning</span>
+          <span>Home &amp; Live Chat</span>
         </button>
-        <button type="button" class="side-link" data-page="login">
-          <span>Login &amp; Multi-Step MFA</span>
+        <button type="button" class="side-link" data-page="workspace">
+          <span>Execution Workspace</span>
+        </button>
+        <button type="button" class="side-link" data-page="history">
+          <span>Chat History</span>
         </button>
         <button type="button" class="side-link" data-page="vault">
           <span>Blind Vault &amp; Cost Graph</span>
@@ -491,6 +494,68 @@
               </form>
               <div id="backupBox" class="ws-result"></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 8: CHAT HISTORY -->
+      <section class="view-page workspace-page" id="page-history">
+        <div class="ws-container">
+          <div class="ws-head-row">
+            <div>
+              <h2>Chat History</h2>
+              <p class="ws-sub">Saved local Ollama conversations with latency &amp; Verifier telemetry.</p>
+            </div>
+            <button type="button" class="ws-btn-outline" id="clearHistoryBtn">Clear History</button>
+          </div>
+          <input id="historySearchInput" type="search" class="ws-input" placeholder="Search past chats..." style="margin-bottom:16px;" />
+          <div id="historyList" class="ws-list"></div>
+        </div>
+      </section>
+
+      <!-- PAGE 9: EXECUTION WORKSPACE -->
+      <section class="view-page workspace-page" id="page-workspace">
+        <div class="ws-container">
+          <h2>Execution Workspace</h2>
+          <p class="ws-sub">Multi-container live execution monitor — parallel model lanes, progress, and merged deliverable.</p>
+          <div class="ws-card" style="margin-bottom:18px;">
+            <div class="ws-row" style="grid-template-columns: 1fr auto;">
+              <input id="execGoalInput" type="text" class="ws-input" value="Build SaaS Landing Page + FastAPI Auth + Security Docs" placeholder="Describe work goal to execute..." />
+              <button type="button" class="ws-btn-primary" id="runExecWorkspaceBtn" style="padding:0 24px;">Execute Work</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="ws-btn-ghost preset-btn" data-preset="Build SaaS Landing Page + FastAPI Auth + Security Docs">SaaS Fullstack</button>
+              <button type="button" class="ws-btn-ghost preset-btn" data-preset="Security Audit + AST Scan + Threat Model Report">Security Audit</button>
+              <button type="button" class="ws-btn-ghost preset-btn" data-preset="ETL Data Pipeline + Schema Mapping + QA Verification">Data Pipeline</button>
+            </div>
+          </div>
+
+          <div class="exec-lanes" id="execLanes">
+            <div class="ws-card lane-card" data-lane="0">
+              <div class="lane-head"><strong>LLaMA-3.2 (Local)</strong><span class="lane-status">IDLE</span></div>
+              <div class="graph-track"><div class="graph-fill lane-bar" style="width:0%"></div></div>
+              <div class="ws-note lane-msg">Waiting for goal...</div>
+            </div>
+            <div class="ws-card lane-card" data-lane="1">
+              <div class="lane-head"><strong>DeepSeek Coder (Local)</strong><span class="lane-status">IDLE</span></div>
+              <div class="graph-track"><div class="graph-fill lane-bar" style="width:0%"></div></div>
+              <div class="ws-note lane-msg">Waiting for goal...</div>
+            </div>
+            <div class="ws-card lane-card" data-lane="2">
+              <div class="lane-head"><strong>Gemini Flash (Cloud)</strong><span class="lane-status">IDLE</span></div>
+              <div class="graph-track"><div class="graph-fill lane-bar" style="width:0%"></div></div>
+              <div class="ws-note lane-msg">Waiting for goal...</div>
+            </div>
+            <div class="ws-card lane-card" data-lane="3">
+              <div class="lane-head"><strong>Phase 4 AST Verifier</strong><span class="lane-status">IDLE</span></div>
+              <div class="graph-track"><div class="graph-fill lane-bar" style="width:0%"></div></div>
+              <div class="ws-note lane-msg">Waiting for outputs...</div>
+            </div>
+          </div>
+
+          <div class="ws-card" style="margin-top:18px;">
+            <h3>Live Execution Stream</h3>
+            <pre class="exec-console" id="execConsole">Ready. Click "Execute Work" to run parallel container lanes.</pre>
           </div>
         </div>
       </section>

@@ -46,5 +46,9 @@ class Settings(BaseSettings):
     # Testing / Dev flags
     EXPOSE_LOCAL_VERIFICATION_CODES: bool = True  # Local-first CLI/test visibility
 
+    # Optional Supabase Cloud Sync (for login/identity metadata only — never Class 0 secrets)
+    SUPABASE_URL: str = ""
+    SUPABASE_KEY: str = ""
+
 
 settings = Settings()

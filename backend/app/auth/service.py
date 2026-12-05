@@ -411,7 +411,15 @@ def login_step2_mfa(
     db.commit()
 
     access_token, refresh_token = _issue_session_tokens(db, user, device, ip_address)
-    write_audit_log(db, "login_success", ip_address, user_id=user.id, metadata={"device_id": device.id})
+    from app.db.supabase_client import sync_login_event_to_supabase
+    sb_status = sync_login_event_to_supabase(user.id, user.email, "login_success", device.device_name)
+    write_audit_log(
+        db,
+        "login_success",
+        ip_address,
+        user_id=user.id,
+        metadata={"device_id": device.id, "supabase_sync": sb_status},
+    )
     return {
         "status": "authenticated",
         "access_token": access_token,
