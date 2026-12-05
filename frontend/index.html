@@ -56,6 +56,9 @@
         <button type="button" class="side-link" data-page="compared">
           <span>Compared Path &amp; Failover</span>
         </button>
+        <button type="button" class="side-link" data-page="workgroups">
+          <span>Work Groups &amp; Merge Brain</span>
+        </button>
         <button type="button" class="side-link" data-page="verifier">
           <span>Verifier &amp; Online Backup</span>
         </button>
@@ -271,9 +274,10 @@
 
               <div class="auth-divider"><span>or sign in with</span></div>
 
-              <div class="auth-tabs" role="tablist">
+              <div class="auth-tabs" role="tablist" style="grid-template-columns: repeat(3, 1fr);">
                 <button type="button" class="auth-tab active" id="tabEmailBtn">Email + MFA</button>
                 <button type="button" class="auth-tab" id="tabPhoneBtn">Phone Number</button>
+                <button type="button" class="auth-tab" id="tabRegisterBtn">Sign Up</button>
               </div>
 
               <form id="loginForm" class="ws-form">
@@ -290,6 +294,13 @@
                   <button type="button" class="ws-btn-outline" id="sendPhoneOtpBtn">Send OTP</button>
                 </div>
                 <button type="submit" class="ws-btn-primary">Sign in with Number</button>
+              </form>
+
+              <form id="registerForm" class="ws-form" style="display:none;">
+                <input id="regEmail" type="email" class="ws-input" placeholder="new.dev@hybridmind.dev" required />
+                <input id="regPass" type="password" minlength="12" class="ws-input" placeholder="Passphrase (12+ chars)" required />
+                <button type="submit" class="ws-btn-primary">Step 1: Register &amp; Get Verify Token</button>
+                <div id="regSetupBox" class="ws-result"></div>
               </form>
             </div>
 
@@ -419,7 +430,45 @@
         </div>
       </section>
 
-      <!-- PAGE 6: VERIFIER & ENCRYPTED BACKUP -->
+      <!-- PAGE 6: WORK GROUPS & MERGE BRAIN -->
+      <section class="view-page workspace-page" id="page-workgroups">
+        <div class="ws-container">
+          <h2>Work Groups, RAM Guard &amp; Merge Brain</h2>
+          <p class="ws-sub">Create Pub/Sub Work Groups, run tasks with RAM-aware scheduling, and assemble verified packages.</p>
+          <div class="ws-grid">
+            <div class="ws-card">
+              <h3>Create Work Group</h3>
+              <form id="createGroupForm" class="ws-form">
+                <input id="wgId" type="text" class="ws-input" placeholder="Group ID (e.g. grp-writing)" required />
+                <select id="wgType" class="ws-input">
+                  <option value="writing">writing</option>
+                  <option value="code">code</option>
+                  <option value="research">research</option>
+                  <option value="creative">creative</option>
+                  <option value="analysis">analysis</option>
+                  <option value="qa">qa</option>
+                </select>
+                <input id="wgContainer" type="text" class="ws-input" placeholder="Container ID (e.g. ctr-local-01)" required />
+                <input id="wgPub" type="text" class="ws-input" placeholder="Publishes topics (comma-sep)" />
+                <input id="wgSub" type="text" class="ws-input" placeholder="Subscribes topics (comma-sep)" />
+                <button type="submit" class="ws-btn-primary">Create Work Group</button>
+              </form>
+            </div>
+            <div class="ws-card">
+              <h3>Merge Brain Assemble</h3>
+              <form id="mergeAssembleForm" class="ws-form">
+                <input id="mergeTitle" type="text" class="ws-input" placeholder="Package Title" required />
+                <input id="mergeBrand" type="text" class="ws-input" placeholder="Expected Brand Name (optional)" />
+                <input id="mergeRunId" type="text" class="ws-input" placeholder="WorkGroup run_id (to pull Bus messages)" required />
+                <button type="submit" class="ws-btn-outline">Assemble &amp; Verify Package</button>
+              </form>
+              <div id="mergeBox" class="ws-result"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 7: VERIFIER & ENCRYPTED BACKUP -->
       <section class="view-page workspace-page" id="page-verifier">
         <div class="ws-container">
           <h2>Malicious Verifier &amp; Encrypted Online Backup</h2>

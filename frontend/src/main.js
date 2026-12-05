@@ -212,24 +212,65 @@ const apiBadge = document.getElementById('apiHealthBadge');
   }
 })();
 
-// 7. Sign In Options (Google, GitHub, Email+MFA, Phone Number) & Vault Unlock
+// 7. Sign In Options (Google, GitHub, Email+MFA, Phone Number, Sign Up) & Vault Unlock
 const tabEmailBtn = document.getElementById('tabEmailBtn');
 const tabPhoneBtn = document.getElementById('tabPhoneBtn');
+const tabRegisterBtn = document.getElementById('tabRegisterBtn');
 const loginFormEl = document.getElementById('loginForm');
 const phoneFormEl = document.getElementById('phoneLoginForm');
+const regFormEl = document.getElementById('registerForm');
 
-tabEmailBtn.addEventListener('click', () => {
-  tabEmailBtn.classList.add('active');
-  tabPhoneBtn.classList.remove('active');
-  loginFormEl.style.display = '';
-  phoneFormEl.style.display = 'none';
-});
-
-tabPhoneBtn.addEventListener('click', () => {
-  tabPhoneBtn.classList.add('active');
-  tabEmailBtn.classList.remove('active');
-  phoneFormEl.style.display = '';
+function setAuthTab(activeTab) {
+  [tabEmailBtn, tabPhoneBtn, tabRegisterBtn].forEach((b) => b.classList.remove('active'));
   loginFormEl.style.display = 'none';
+  phoneFormEl.style.display = 'none';
+  regFormEl.style.display = 'none';
+  if (activeTab === 'email') { tabEmailBtn.classList.add('active'); loginFormEl.style.display = ''; }
+  if (activeTab === 'phone') { tabPhoneBtn.classList.add('active'); phoneFormEl.style.display = ''; }
+  if (activeTab === 'register') { tabRegisterBtn.classList.add('active'); regFormEl.style.display = ''; }
+}
+
+tabEmailBtn.addEventListener('click', () => setAuthTab('email'));
+tabPhoneBtn.addEventListener('click', () => setAuthTab('phone'));
+tabRegisterBtn.addEventListener('click', () => setAuthTab('register'));
+
+regFormEl.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPass').value;
+  const box = document.getElementById('regSetupBox');
+  try {
+    const reg = await apiFetch('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, device_fingerprint: DEVICE_FP, device_name: 'Web Workstation' }),
+    });
+    const token = reg.local_verification_token;
+    if (!token) {
+      showToast('If eligible, verification issued.');
+      return;
+    }
+    await apiFetch('/auth/verify-email', { method: 'POST', body: JSON.stringify({ email, token }) });
+    const mfaInit = await apiFetch('/auth/mfa/setup', { method: 'POST', body: JSON.stringify({ email, password }) });
+    box.classList.add('visible');
+    box.innerHTML = `
+      <strong>Email Verified! Add TOTP Secret to Authenticator:</strong>
+      <code>${escapeHtml(mfaInit.totp_secret_for_setup)}</code>
+      <input id="regTotpConfirm" type="text" pattern="\\d{6}" class="ws-input" placeholder="Enter 6-digit TOTP to activate MFA" />
+      <button type="button" class="ws-btn-primary" id="regConfirmMfaBtn">Confirm MFA &amp; Finish</button>
+    `;
+    document.getElementById('regConfirmMfaBtn').addEventListener('click', async () => {
+      const code = document.getElementById('regTotpConfirm').value.trim();
+      try {
+        const res = await apiFetch('/auth/mfa/confirm', { method: 'POST', body: JSON.stringify({ email, password, totp_code: code }) });
+        box.innerHTML = `<strong>MFA Enabled! Save Backup Codes:</strong><div>${res.backup_codes.map(escapeHtml).join(', ')}</div>`;
+        showToast('Account ready! Sign in via Email + MFA.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  } catch (err) {
+    showToast(err.message);
+  }
 });
 
 document.getElementById('googleSignInBtn').addEventListener('click', () => {
@@ -338,14 +379,14 @@ async function refreshVaultAndGraph() {
       barsEl.innerHTML = graph.by_provider
         .map((p) => {
           const pct = graph.total_cap_usd > 0 ? Math.min(100, (p.spent_usd / graph.total_cap_usd) * 100) : 0;
-          return `<div class="graph-row"><span class="graph-label">${p.provider}</span><div class="graph-track"><div class="graph-fill" style="width:${pct}%"></div></div><span>$${p.spent_usd.toFixed(4)}</span></div>`;
+          return `<div class="graph-row"><span class="graph-label">${escapeHtml(String(p.provider))}</span><div class="graph-track"><div class="graph-fill" style="width:${pct}%"></div></div><span>$${Number(p.spent_usd).toFixed(4)}</span></div>`;
         })
         .join('');
     }
 
     const listEl = document.getElementById('vaultKeysList');
     listEl.innerHTML = keys
-      .map((k) => `<div class="key-row"><span><strong>${k.label}</strong> (${k.provider}) · <code>${k.key_masked}</code></span><button type="button" class="ws-btn-outline" style="height:30px;padding:0 10px;" data-del-key="${k.id}">Delete</button></div>`)
+      .map((k) => `<div class="key-row"><span><strong>${escapeHtml(String(k.label))}</strong> (${escapeHtml(String(k.provider))}) · <code>${escapeHtml(String(k.key_masked))}</code></span><button type="button" class="ws-btn-outline" style="height:30px;padding:0 10px;" data-del-key="${escapeHtml(String(k.id))}">Delete</button></div>`)
       .join('');
 
     listEl.querySelectorAll('[data-del-key]').forEach((btn) => {
@@ -426,14 +467,14 @@ document.getElementById('submitInstructionForm').addEventListener('submit', asyn
     });
     const box = document.getElementById('studyCardBox');
     box.classList.add('visible');
-    box.innerHTML = `<strong>Study Card · Mode: ${card.recommended_mode}</strong><div>Redactions: ${card.redactions_count} | ${card.sanitized_instruction}</div><button type="button" class="ws-btn-primary" id="approveInstBtn">Mark Studied &amp; Execute</button>`;
+    box.innerHTML = `<strong>Study Card · Mode: ${escapeHtml(String(card.recommended_mode))}</strong><div>Redactions: ${Number(card.redactions_count)} | ${escapeHtml(String(card.sanitized_instruction))}</div><button type="button" class="ws-btn-primary" id="approveInstBtn">Mark Studied &amp; Execute</button>`;
     document.getElementById('approveInstBtn').addEventListener('click', async () => {
       try {
         const execRes = await apiFetch(`/containers/instructions/${card.instruction_id}/approve`, {
           method: 'POST',
           body: JSON.stringify({ studied_confirmed: true, approved: true }),
         });
-        box.innerHTML += `<div><strong>${execRes.status}:</strong> ${execRes.output_text || execRes.error_message || ''}</div>`;
+        box.innerHTML += `<div><strong>${escapeHtml(String(execRes.status))}:</strong> ${escapeHtml(String(execRes.output_text || execRes.error_message || ''))}</div>`;
       } catch (err) {
         showToast(err.message);
       }
@@ -466,7 +507,7 @@ document.getElementById('planWorkForm').addEventListener('submit', async (e) => 
     });
     const box = document.getElementById('comparedBox');
     box.classList.add('visible');
-    box.innerHTML = `<strong>Status: ${plan.status}</strong><div>Expected: ${plan.expected_output.expected_output_summary}</div><button type="button" class="ws-btn-primary" id="confirmWorkBtn">Confirm Expected &amp; Run</button>`;
+    box.innerHTML = `<strong>Status: ${escapeHtml(String(plan.status))}</strong><div>Expected: ${escapeHtml(String(plan.expected_output.expected_output_summary))}</div><button type="button" class="ws-btn-primary" id="confirmWorkBtn">Confirm Expected &amp; Run</button>`;
     document.getElementById('confirmWorkBtn').addEventListener('click', async () => {
       try {
         const runRes = await apiFetch(`/orchestrator/works/${plan.work_id}/confirm-and-run`, {
@@ -474,7 +515,7 @@ document.getElementById('planWorkForm').addEventListener('submit', async (e) => 
           body: JSON.stringify({ expected_confirmed: true }),
         });
         const cmp = runRes.comparison_report;
-        box.innerHTML += `<div><strong>Verdict:</strong> ${cmp.comparison_verdict} (${cmp.match_score}/100) · Failovers: ${runRes.failover_events.length}</div>`;
+        box.innerHTML += `<div><strong>Verdict:</strong> ${escapeHtml(String(cmp.comparison_verdict))} (${Number(cmp.match_score)}/100) · Failovers: ${Number(runRes.failover_events.length)}</div>`;
       } catch (err) {
         showToast(err.message);
       }
@@ -491,7 +532,50 @@ document.getElementById('verifierScanForm').addEventListener('submit', async (e)
     const rep = await apiFetch('/verifier/scan', { method: 'POST', body: JSON.stringify({ text: document.getElementById('scanText').value }) });
     const box = document.getElementById('verifierBox');
     box.classList.add('visible');
-    box.innerHTML = `<strong>Verdict: ${rep.verdict} (${rep.score}/100)</strong><div>Findings: ${rep.findings.length}</div>`;
+    box.innerHTML = `<strong>Verdict: ${escapeHtml(String(rep.verdict))} (${Number(rep.score)}/100)</strong><div>Findings: ${Number(rep.findings.length)}</div>`;
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+// 11b. Work Groups & Merge Brain
+document.getElementById('createGroupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pub = document.getElementById('wgPub').value.split(',').map((s) => s.trim()).filter(Boolean);
+  const sub = document.getElementById('wgSub').value.split(',').map((s) => s.trim()).filter(Boolean);
+  try {
+    const g = await apiFetch('/workgroups', {
+      method: 'POST',
+      body: JSON.stringify({
+        group_id: document.getElementById('wgId').value.trim(),
+        name: document.getElementById('wgId').value.trim(),
+        group_type: document.getElementById('wgType').value,
+        container_id: document.getElementById('wgContainer').value.trim(),
+        publishes: pub,
+        subscribes: sub,
+      }),
+    });
+    showToast(`WorkGroup '${g.id}' created.`);
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+document.getElementById('mergeAssembleForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const pkg = await apiFetch('/merger/assemble', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: document.getElementById('mergeTitle').value.trim(),
+        expected_brand_name: document.getElementById('mergeBrand').value.trim() || null,
+        run_id: document.getElementById('mergeRunId').value.trim(),
+        deliverables: [],
+      }),
+    });
+    const box = document.getElementById('mergeBox');
+    box.classList.add('visible');
+    box.innerHTML = `<strong>Package ${escapeHtml(String(pkg.status))} (${Number(pkg.consistency_score)}/100)</strong><div>Conflicts: ${Number(pkg.conflicts.length)}</div>`;
   } catch (err) {
     showToast(err.message);
   }
