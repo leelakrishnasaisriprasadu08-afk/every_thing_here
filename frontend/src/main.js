@@ -110,16 +110,94 @@ window.addEventListener('resize', () => {
   if (window.innerWidth > 1024) closeMobileMenu();
 });
 
-// 5. Hero & Section 2 Composer -> jump into Compared Path
-document.getElementById('heroSendBtn').addEventListener('click', () => {
-  const txt = document.getElementById('heroPromptInput').value.trim();
-  if (txt) document.getElementById('workPrompt').value = txt;
-  switchPage('compared');
+// 5. Home Page Live Ollama Chat (Hero Composer + Section 2 Chat Card + Performance Metrics)
+let deepThinkActive = false;
+const deepThinkBtn = document.getElementById('heroDeepThinkBtn');
+deepThinkBtn.addEventListener('click', () => {
+  deepThinkActive = !deepThinkActive;
+  deepThinkBtn.classList.toggle('active', deepThinkActive);
+  showToast(deepThinkActive ? 'DeepThink structured reasoning enabled.' : 'DeepThink disabled.');
 });
+
+const liveChatMessages = document.getElementById('liveChatMessages');
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function appendChatMessage(role, text, metaHtml = '') {
+  const row = document.createElement('div');
+  row.className = `msg ${role === 'user' ? 'msg-user' : 'msg-ai'}`;
+  if (role === 'user') {
+    row.innerHTML = `
+      <div class="bubble">${escapeHtml(text)}</div>
+      <div class="avatar avatar-user" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f2f2f2" stroke-width="1.8">
+          <circle cx="12" cy="8" r="4" /><path d="M5 20a7 7 0 0 1 14 0" stroke-linecap="round" />
+        </svg>
+      </div>`;
+  } else {
+    row.innerHTML = `
+      <div class="avatar avatar-ai" aria-hidden="true"></div>
+      <div class="bubble"><div>${escapeHtml(text)}</div>${metaHtml}</div>`;
+  }
+  liveChatMessages.appendChild(row);
+  liveChatMessages.scrollTop = liveChatMessages.scrollHeight;
+  return row;
+}
+
+async function sendHomeOllamaChat(promptText, scrollToChat = false) {
+  const text = promptText.trim();
+  if (!text) return;
+  if (scrollToChat) {
+    document.getElementById('features').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  appendChatMessage('user', text);
+  const pendingRow = appendChatMessage('ai', 'Thinking with local Ollama (llama3.2)...');
+  try {
+    const res = await apiFetch('/models/public-chat', {
+      method: 'POST',
+      body: JSON.stringify({ prompt: text, model_name: 'llama3.2', deep_think: deepThinkActive }),
+    });
+    const meta = `<div class="perf-badge">
+      <span>${res.model_name} (${res.mode})</span>
+      <span>${res.latency_ms}ms</span>
+      <span>${res.tokens_used} tokens</span>
+      <span>Redactions: ${res.redactions_count}</span>
+      <span>Verifier: ${res.verifier_verdict} (${res.verifier_score}/100)</span>
+    </div>`;
+    pendingRow.querySelector('.bubble').innerHTML = `<div>${escapeHtml(res.reply)}</div>${meta}`;
+  } catch (err) {
+    pendingRow.querySelector('.bubble').textContent = `Error: ${err.message} (Ensure FastAPI backend is running on 127.0.0.1:8000)`;
+  }
+  liveChatMessages.scrollTop = liveChatMessages.scrollHeight;
+}
+
+document.getElementById('heroSendBtn').addEventListener('click', () => {
+  const inp = document.getElementById('heroPromptInput');
+  const txt = inp.value;
+  inp.value = '';
+  sendHomeOllamaChat(txt, true);
+});
+
+document.getElementById('heroPromptInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    document.getElementById('heroSendBtn').click();
+  }
+});
+
 document.getElementById('s2SendBtn').addEventListener('click', () => {
-  const txt = document.getElementById('s2PromptInput').value.trim();
-  if (txt) document.getElementById('workPrompt').value = txt;
-  switchPage('compared');
+  const inp = document.getElementById('s2PromptInput');
+  const txt = inp.value;
+  inp.value = '';
+  sendHomeOllamaChat(txt, false);
+});
+
+document.getElementById('s2PromptInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('s2SendBtn').click();
+  }
 });
 
 // 6. Health Check

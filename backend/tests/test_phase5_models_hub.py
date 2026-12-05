@@ -106,3 +106,24 @@ def test_cloud_and_ollama_adapters_with_mock_transport():
     )
     assert res_ant.tokens_used == 25
     assert "defense-in-depth" in res_ant.output_text
+
+
+def test_public_ollama_chat_with_redaction_and_verifier_metrics(client: TestClient):
+    r = client.post(
+        "/models/public-chat",
+        json={
+            "prompt": "Explain HybridMind security without leaking sk-proj-SECRET1234567890ABCD",
+            "model_name": "llama3.2",
+            "deep_think": True,
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["model_name"] == "llama3.2"
+    assert body["deep_think"] is True
+    assert body["redactions_count"] == 1
+    assert body["latency_ms"] >= 1
+    assert body["tokens_used"] >= 1
+    assert body["verifier_verdict"] == "PASS"
+    assert body["verifier_score"] == 100
+    assert "sk-proj-SECRET" not in body["reply"]
