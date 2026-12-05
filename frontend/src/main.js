@@ -721,7 +721,7 @@ document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
   showToast('Chat history cleared.');
 });
 
-// 11d. Execution Workspace — Dynamic Model Islands (Top Name Tags + Humor Animations)
+// 11d. Execution Workspace — Minecraft-Style Voxel Floating Island (Blocky Humans + Tables)
 const islandModels = [
   { id: 'isl-1', name: 'llama3.2', scope: 'Local' },
   { id: 'isl-2', name: 'deepseek-coder', scope: 'Local' },
@@ -729,26 +729,66 @@ const islandModels = [
   { id: 'isl-4', name: 'ast-verifier', scope: 'Local' },
 ];
 
-const humorIdle = ['☕ Sipping tokens...', '🧘 Meditating on weights...', '🛋️ Chilling in sandbox...'];
-const humorWork = ['🔥 Crunching hard! Don\'t unplug me!', '⚡ Typing at 9000 WPM...', '🧠 Brain cells overclocked!'];
-const humorDone = ['😎 Nailed it! Verified 100/100', '🎉 Clean output! High-five!', '✅ Zero leaks, zero bugs!'];
+const mcPalettes = [
+  { skin: '#e5b887', hair: '#3d2817', shirt: '#38b6ff', pants: '#2d3e73' },
+  { skin: '#c68642', hair: '#1d1d1d', shirt: '#7ed957', pants: '#2b3d2c' },
+  { skin: '#f1c27d', hair: '#8c3b1b', shirt: '#ffe776', pants: '#3b3355' },
+  { skin: '#8d5524', hair: '#141414', shirt: '#ff8fb1', pants: '#2c2c38' },
+];
+
+const humorIdle = ['☕ Sipping tokens...', '🧘 Meditating on weights...', '🛋️ Chilling on grass block...'];
+const humorWork = ['🔥 Typing at 9000 WPM!', '⚡ Overclocking blocks!', '🧠 Crafting clean code...'];
+const humorDone = ['😎 Nailed it! 100/100', '🎉 Clean build! GG!', '✅ Zero leaks, zero bugs!'];
 
 function renderModelIslands() {
   const grid = document.getElementById('modelIslandsGrid');
   if (!grid) return;
-  grid.innerHTML = islandModels
-    .map(
-      (m, idx) => `<div class="model-island" data-island-id="${escapeHtml(m.id)}" data-state="idle">
-        <div class="island-nametag">
-          <span>${escapeHtml(m.name)} · ${escapeHtml(m.scope)}</span>
-          <button type="button" class="island-remove" data-rm-island="${escapeHtml(m.id)}" aria-label="Remove model">&times;</button>
-        </div>
-        <div class="island-avatar">${m.scope === 'Local' ? '🖥️' : '☁️'}</div>
-        <div class="graph-track" style="width:100%"><div class="graph-fill island-bar" style="width:0%"></div></div>
-        <div class="ws-note island-humor">${humorIdle[idx % humorIdle.length]}</div>
-      </div>`
-    )
-    .join('');
+
+  const stationsHtml = islandModels.length
+    ? islandModels
+        .map((m, idx) => {
+          const pal = mcPalettes[idx % mcPalettes.length];
+          const styleVars = `--mc-skin:${pal.skin};--mc-hair:${pal.hair};--mc-shirt:${pal.shirt};--mc-pants:${pal.pants}`;
+          return `<div class="mc-station" data-island-id="${escapeHtml(m.id)}" data-state="idle" style="${styleVars}">
+            <div class="mc-nametag">
+              <span>${escapeHtml(m.name)} · ${escapeHtml(m.scope)}</span>
+              <button type="button" class="island-remove" data-rm-island="${escapeHtml(m.id)}" aria-label="Remove model">&times;</button>
+            </div>
+            <div class="mc-scene">
+              <div class="mc-human" aria-hidden="true">
+                <div class="mc-head"></div>
+                <div class="mc-torso-row">
+                  <div class="mc-arm left"></div>
+                  <div class="mc-torso"></div>
+                  <div class="mc-arm right"></div>
+                </div>
+                <div class="mc-legs">
+                  <div class="mc-leg"></div>
+                  <div class="mc-leg"></div>
+                </div>
+              </div>
+              <div class="mc-table" aria-hidden="true">
+                <div class="mc-monitor"></div>
+                <div class="mc-table-top"></div>
+                <div class="mc-table-legs">
+                  <div class="mc-table-leg"></div>
+                  <div class="mc-table-leg"></div>
+                </div>
+              </div>
+            </div>
+            <div class="mc-bubble">${humorIdle[idx % humorIdle.length]}</div>
+          </div>`;
+        })
+        .join('')
+    : '<div class="ws-note" style="color:#fff">No blocky models on the island yet — add one above!</div>';
+
+  grid.innerHTML = `<div class="voxel-island-stage">
+    <div class="voxel-platform-top">${stationsHtml}</div>
+    <div class="voxel-layer-dirt"></div>
+    <div class="voxel-layer-stone-a"></div>
+    <div class="voxel-layer-stone-b"></div>
+    <div class="voxel-layer-tip"></div>
+  </div>`;
 
   grid.querySelectorAll('[data-rm-island]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -774,7 +814,7 @@ document.getElementById('addIslandModelForm')?.addEventListener('submit', (e) =>
   islandModels.push({ id: `isl-${Date.now()}`, name, scope });
   e.target.reset();
   renderModelIslands();
-  showToast(`Added ${name} island (${islandModels.length}/12).`);
+  showToast(`Placed ${name} at a new blocky table (${islandModels.length}/12).`);
 });
 
 document.querySelectorAll('.preset-btn').forEach((btn) => {
@@ -785,32 +825,31 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
 
 document.getElementById('runExecWorkspaceBtn')?.addEventListener('click', () => {
   if (islandModels.length === 0) {
-    showToast('Add at least 1 model island first!');
+    showToast('Add at least 1 model to the floating island first!');
     return;
   }
   const goal = document.getElementById('execGoalInput').value.trim() || 'Untitled Work';
   const consoleEl = document.getElementById('execConsole');
-  const cards = Array.from(document.querySelectorAll('.model-island'));
+  const stations = Array.from(document.querySelectorAll('.mc-station'));
 
-  consoleEl.textContent = `[00:00] Launching ${cards.length} Model Islands for: "${goal}"\n[00:00] RAM Guard: Local slots bounded, Cloud parallel enabled.\n`;
-  cards.forEach((c, idx) => {
-    c.setAttribute('data-state', 'working');
-    c.querySelector('.island-bar').style.width = '32%';
-    c.querySelector('.island-humor').textContent = humorWork[idx % humorWork.length];
+  consoleEl.textContent = `[00:00] Launching ${stations.length} blocky workers on the floating island for: "${goal}"\n[00:00] RAM Guard: Local slots bounded, Cloud parallel enabled.\n`;
+  stations.forEach((s, idx) => {
+    s.setAttribute('data-state', 'working');
+    s.querySelector('.mc-bubble').textContent = humorWork[idx % humorWork.length];
   });
 
-  cards.forEach((c, idx) => {
-    const delay = 550 + idx * 450;
+  stations.forEach((s, idx) => {
+    const delay = 600 + idx * 450;
     setTimeout(() => {
-      c.setAttribute('data-state', 'done');
-      c.querySelector('.island-bar').style.width = '100%';
-      c.querySelector('.island-humor').textContent = humorDone[idx % humorDone.length];
-      const tag = c.querySelector('.island-nametag span').textContent;
-      consoleEl.textContent += `[+${(delay / 1000).toFixed(2)}s] ${tag}: ${c.querySelector('.island-humor').textContent}\n`;
+      s.setAttribute('data-state', 'done');
+      s.querySelector('.mc-bubble').textContent = humorDone[idx % humorDone.length];
+      const tag = s.querySelector('.mc-nametag span').textContent;
+      consoleEl.textContent += `[+${(delay / 1000).toFixed(2)}s] ${tag}: ${s.querySelector('.mc-bubble').textContent}\n`;
       consoleEl.scrollTop = consoleEl.scrollHeight;
-      if (idx === cards.length - 1) {
-        consoleEl.textContent += `[DONE] All ${cards.length} islands finished & Verifier-signed.\n`;
-        showToast('All model islands completed!');
+      if (idx === stations.length - 1) {
+        consoleEl.textContent += `[DONE] All ${stations.length} blocky workers finished & Verifier-signed.\n`;
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+        showToast('All blocky workers finished!');
       }
     }, delay);
   });
